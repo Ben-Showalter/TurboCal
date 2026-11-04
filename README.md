@@ -82,8 +82,8 @@ Options → **Calendars** (or Settings → Calendars) lists every calendar with 
   again is instant.
 - **Left soft key – Edit:** rename or recolour, sync now (or export, for the phone calendar),
   delete.
-- **Right soft key – Add:** import feeds from a file, type a calendar link, or import an .ics
-  file into the phone calendar.
+- **Right soft key – Add:** scan a QR code, import feeds from a file, type a calendar link, or
+  import an .ics file into the phone calendar.
 
 ## Settings
 
@@ -154,9 +154,30 @@ Menu names change over time; if one has moved, look for "iCal", "ICS" or "publis
 
 ## Adding calendars
 
-### Import from a file (recommended)
+Typing a 100-character link on a keypad is painful. The quickest way is to scan QR codes; a
+file works too.
 
-Typing a 100-character link on a keypad is painful, so put the links in a file on your computer.
+### Scan a QR code (quickest)
+
+1. On a computer, download [`tools/qr-generator.html`](tools/qr-generator.html) from this
+   repository (on GitHub: open it, then **Download raw file**) and open it in a browser.
+   It works offline: it sends nothing and saves nothing.
+2. Type a name and paste the link for each calendar (**+ Add calendar** for more rows), then
+   press **Make QR codes**. Several calendars fit in one code; a long list makes a few codes.
+3. On the phone: Options → **Calendars** → **Add** → **Scan QR code**. The first time, choose
+   **Allow** for the camera.
+4. Point the camera at the code on the computer screen, about a hand's width away, until the
+   phone buzzes. It says "Imported N…". If there is another code, press OK on **Scan next code**.
+   In the dark, OK turns the light on.
+5. Close the page on the computer: anyone who sees the codes can read your calendars.
+
+Scanning the same code again updates those calendars instead of adding duplicates. A QR code
+with a single calendar link (`https://…` or `webcal://…`) also works: TurboCal opens the
+calendar editor with the link filled in, for you to name it and press Save.
+
+### Import from a file
+
+Put the links in a file on your computer.
 Copy this into a text editor and use one line per calendar. Paste each link between the
 quotes, and put a comma after every line except the last. Save the file as exactly
 `turbocal_feeds.json`:

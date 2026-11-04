@@ -17,6 +17,7 @@ kotlin {
 dependencies {
     api(libs.ical4j)
     implementation(libs.coroutines.core)
+    implementation(libs.zxing.core)
     compileOnly(libs.orgjson)
 
     testImplementation(libs.junit4)

@@ -55,7 +55,8 @@ When you learn a new device quirk while working here, add it to the guide as wel
    in a single database transaction.
 6. **No Google, Play or Firebase anything.** No `com.google.android.gms.*`, no Firebase, no Play
    Core (that includes Play in-app updates; see §9). AndroidX libraries (Room, WorkManager) are
-   fine: they do not need Play services.
+   fine: they do not need Play services. So is ZXing core (`com.google.zxing:core`, QR decoding):
+   despite the group id it is plain Java with no Google services; never swap it for ML Kit.
 7. **No touch, ever.** Every screen and dialog must be fully usable with the keypad (see guide §1–2).
 
 ## 2. Platform settings
@@ -71,7 +72,9 @@ When you learn a new device quirk while working here, add it to the guide as wel
   lock, `INTERNET`, `ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES` (§9), reminders:
   `POST_NOTIFICATIONS` (asked at runtime only on API 33+), `VIBRATE`, `RECEIVE_BOOT_COMPLETED`,
   `SCHEDULE_EXACT_ALARM` (`maxSdkVersion 32`) / `USE_EXACT_ALARM`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`,
-  `READ_EXTERNAL_STORAGE` with `maxSdkVersion="32"` (feed import, §7), `allowBackup="false"`.
+  `READ_EXTERNAL_STORAGE` with `maxSdkVersion="32"` (feed import, §7), `CAMERA` (Scan QR code,
+  §7, asked at runtime; `camera`, `camera.autofocus` and `camera.flash` features `required="false"`),
+  `allowBackup="false"`.
 - **No DI framework.** Use one hand-written `AppGraph` created in `TurboCalApp`. The app is too
   small to justify Hilt.
 - **Dependencies are on an allow-list.** Adding anything else needs a sentence of
@@ -87,6 +90,7 @@ When you learn a new device quirk while working here, add it to the guide as wel
   | FileProvider, receiver flags | `androidx.core` |
   | HTTP | **none**: `HttpURLConnection` (as in MatChat's updater) |
   | JSON | **none**: `org.json` (built into Android) |
+  | QR decoding (Scan QR code, §7) | `com.google.zxing:core` 3.5.x (pure Java, Apache-2.0; owner, round 9) |
   | Tests | JUnit 4, `org.json` (JVM copy for `:core`), Robolectric, `room-testing`, `kotlinx-coroutines-test` |
 
 ## 3. Repository map
@@ -104,6 +108,7 @@ core/                      PURE KOTLIN/JVM — no android.* (it can't compile ag
   local/                   LocalCalendar (phone calendar ↔ ical4j: expand, export, import), RepeatChoice
   notify/                  Reminders (when each event notifies, grouping), ReminderTexts, CoverText (outer-display ticker)
   input/                   KeypadEntry (date/time picker typing)
+  qr/                      QrPayload (what a scanned code holds), QrDecoder (ZXing over a camera frame)
   display/                 AgendaBuilder, WeekBuilder, DayBuilder, MonthGrid, Formats — every string a screen shows
   src/test/resources/ics/  the fixture .ics files (§6)
 app/                       Android: storage, background work, screens
@@ -116,7 +121,9 @@ app/                       Android: storage, background work, screens
   feeds/                   FeedFileImporter (finds turbocal_feeds.json)
   ui/LaunchActivity        launcher trampoline: opens the last-used view
   ui/base/                 FlipBaseActivity (keys, theme), KeyMap, SystemBars, CalendarActivity, RowAdapter
+  ui/scan/                 ScanQrActivity (camera preview → QR text)
   ui/month|week|day|agenda|detail|eventedit|settings|feededit|update/
+tools/qr-generator.html    offline page that turns calendar links into QR codes (§7)
 ```
 
 - `-Pturbocal.jvmOnly=true` drops `:app` from the build, so `:core` needs no Google Maven or
@@ -232,6 +239,7 @@ named compatibility quirks below.
 | `:core` `local/` | A `LocalCalendarTest` case (expansion, EXDATE, export → import round trip) |
 | Room schema | A migration step + `MigrationTest` |
 | `:core` `notify/` | A `NotifyTest` case (notify time, grouping, text) |
+| `:core` `qr/` or `tools/qr-generator.html` | A `QrTest` case (payload parsing, decode round trip); for the page, render its codes in a browser and decode them back with ZXing, and check it made no network request |
 
 **The required fixture set** (one small file each, with expected instances written out in the test):
 
@@ -262,8 +270,25 @@ the machine's zone. Commands:
 
 ## 7. Feeds: adding, importing, secrets
 
-Typing a long URL on a keypad is painful, so **importing from a file is the main way to add
-feeds**; typing is the fallback. This follows the guide's rule: never make the user type a secret.
+Typing a long URL on a keypad is painful, so **scanning a QR code or importing a file is the
+way to add feeds**; typing is the fallback. This follows the guide's rule: never make the user
+type a secret.
+
+- **Scan QR code** (owner, round 9; quickest): Calendars > Add > Scan QR code.
+  - `tools/qr-generator.html` is the generator. It is one self-contained page opened from disk
+    on a computer, with the MIT `qrcode-generator` encoder inlined. Its CSP blocks every network
+    request, and it stores nothing: no localStorage, no files. It has no file loading (owner).
+    Keep all of that when editing it: the user pastes secrets into it.
+  - Each code is a complete feeds payload (the JSON below) of at most 600 bytes, so the phone's
+    low-resolution camera can read it. Codes can be scanned in any order, and the same merge
+    rules apply.
+  - A code holding one plain `https://`/`webcal://` link opens Feed edit with the link filled in.
+  - `ScanQrActivity` uses `android.hardware.Camera` (Camera1: the same on API 24–34) at about
+    640×480, decodes one frame at a time on a background thread, and returns the text.
+  - OK toggles the light; the right soft key or Back cancels.
+  - The scanned text is a secret: never log it, store it, or put it in a notification or error.
+  - The `CAMERA` permission is asked when the user picks Scan. If it is refused, a dialog gives
+    the Settings steps.
 
 - **Import:** Settings > "Import feeds from file" reads, in this order:
   1. `/sdcard/Android/data/com.turbocal.app/files/turbocal_feeds.json` (no permission needed);
@@ -311,7 +336,7 @@ Screens:
   OK sets, Clear deletes a digit or cancels. Left/right on the row still nudge it.
 - **Calendars** (Options > Calendars, also Settings > Calendars): every calendar with its
   status. OK shows/hides it; left soft key **Edit** (edit, sync or export, delete); right soft
-  key **Add** (import feeds file, type a link, import .ics into the phone calendar).
+  key **Add** (Scan QR code, import feeds file, type a link, import .ics into the phone calendar).
 - **Settings** is a menu: **Sync** (Sync now, interval), **Notifications** (on/off, lead time,
   all-day time, outer display, test), **Calendars** (opens the screen above), **App** (theme,
   software update, key help).

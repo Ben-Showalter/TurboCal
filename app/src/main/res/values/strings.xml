@@ -191,4 +191,20 @@
 
     <string name="keys_help">View (left key or 7): Month, Week, Day, Agenda\nOptions (right key or 9)\nOK: open\n1 / 3: previous / next day, week or month\n5: today\n0: sync now\n*: Settings\nBack: previous screen\nEnd: home screen</string>
     <string name="unhandled_key">KEY %1$d</string>
+
+    <!-- Scan QR code (AGENTS.md §7) -->
+    <string name="calendars_scan">Scan QR code</string>
+    <string name="title_scan">Scan QR code</string>
+    <string name="scan_hint">Point at the code on your computer</string>
+    <string name="scan_key_light">Light</string>
+    <string name="scan_no_camera">This phone has no camera. Import a feeds file or type the link instead.</string>
+    <string name="scan_camera_failed">The camera isn\'t available. Close other camera apps and try again.</string>
+    <string name="scan_retry">Retry</string>
+    <string name="scan_permission_off">Camera access is off. To turn it on: phone Settings, Apps, TurboCal, Permissions, select Camera and press OK. Then press Back and scan again.</string>
+    <string name="scan_not_calendar">That code isn\'t a calendar link. Make the codes with tools/qr-generator.html (see the README).</string>
+    <string name="scan_again">Scan again</string>
+    <string name="scan_next">Scan next code</string>
+    <string name="scan_more">Scan the next code if there is one.</string>
+    <string name="scan_done">Done</string>
+    <string name="scan_already_added">That calendar is already added.</string>
 </resources>

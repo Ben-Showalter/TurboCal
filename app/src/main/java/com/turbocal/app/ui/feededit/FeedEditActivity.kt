@@ -72,6 +72,8 @@ class FeedEditActivity : FlipBaseActivity() {
         feedId = id
         setTitleText(getString(if (id == null) R.string.title_add_feed else R.string.title_edit_feed))
         if (id == null) {
+            // A link from Scan QR code; read once, so a recreate doesn't overwrite edits.
+            if (savedInstanceState == null) intent.getStringExtra(EXTRA_URL)?.let { url.setText(it) }
             scope.launch {
                 color = FeedColors.forIndex(graph.database.dao().allFeeds().size)
                 renderToggles()
@@ -127,5 +129,6 @@ class FeedEditActivity : FlipBaseActivity() {
 
     companion object {
         const val EXTRA_ID = "feedId"
+        const val EXTRA_URL = "url"
     }
 }

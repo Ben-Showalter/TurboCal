@@ -18,10 +18,14 @@ import com.turbocal.app.data.FeedEntity
 import com.turbocal.app.sync.SyncScheduler
 import com.turbocal.app.ui.base.FlipBaseActivity
 import com.turbocal.app.ui.feededit.FeedEditActivity
+import com.turbocal.app.ui.scan.ScanQrActivity
 import com.turbocal.core.display.Formats
 import com.turbocal.core.feeds.FeedImport
+import com.turbocal.core.feeds.ImportFile
 import com.turbocal.core.feeds.ImportFormatException
+import com.turbocal.core.feeds.ImportedFeed
 import com.turbocal.core.local.LocalCalendar
+import com.turbocal.core.qr.QrPayload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
@@ -38,7 +42,7 @@ import java.util.Locale
  *  - OK shows or hides the selected calendar. Hidden calendars keep syncing.
  *  - Left soft key: Edit (rename/colour, sync, export, delete).
  *  - Right soft key: Add (owner override of the guide's right = Options):
- *    import feeds from file, type a link, import .ics into the phone calendar.
+ *    scan a QR code, import feeds from file, type a link, import .ics into the phone calendar.
  */
 class CalendarsActivity : FlipBaseActivity() {
 
@@ -113,6 +117,7 @@ class CalendarsActivity : FlipBaseActivity() {
     /** Right soft key: Add. */
     override fun onOptionsKey() {
         val actions = listOf<Pair<String, () -> Unit>>(
+            getString(R.string.calendars_scan) to { withCamera(::startScan) },
             getString(R.string.settings_import) to { withStorage(::runImport) },
             getString(R.string.calendars_add_link) to { startActivity(Intent(this, FeedEditActivity::class.java)) },
             getString(R.string.settings_local_import) to { withStorage(::runLocalImport) },
@@ -151,10 +156,92 @@ class CalendarsActivity : FlipBaseActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQUEST_STORAGE) return
+        if (requestCode != REQUEST_STORAGE && requestCode != REQUEST_CAMERA) return
         val action = afterPermission
         afterPermission = null
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) action?.invoke() else toast(R.string.permission_denied)
+        when {
+            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED -> action?.invoke()
+            requestCode == REQUEST_CAMERA -> message(getString(R.string.scan_permission_off))
+            else -> toast(R.string.permission_denied)
+        }
+    }
+
+    // --- Scan QR code (AGENTS.md §7): codes from tools/qr-generator.html, or one plain link ---
+
+    private fun withCamera(action: () -> Unit) {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            message(getString(R.string.scan_no_camera))
+            return
+        }
+        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            action()
+            return
+        }
+        afterPermission = action
+        requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA)
+    }
+
+    private fun startScan() {
+        startActivityForResult(Intent(this, ScanQrActivity::class.java), REQUEST_SCAN)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_SCAN || resultCode != RESULT_OK) return
+        // The text is a secret: it stays in memory and is never logged.
+        val text = data?.getStringExtra(ScanQrActivity.EXTRA_TEXT) ?: return
+        when (val payload = QrPayload.parse(text)) {
+            is QrPayload.Feeds -> scope.launch { importScanned(payload.file) }
+            is QrPayload.Link -> scope.launch { addScannedLink(payload.url) }
+            QrPayload.NotACalendar -> offerScan(getString(R.string.scan_not_calendar), getString(R.string.scan_again), null)
+        }
+    }
+
+    private suspend fun importScanned(file: ImportFile) {
+        importFeeds(file)
+            .onSuccess { summary -> offerScan(getString(R.string.scan_more), getString(R.string.scan_next), summary) }
+            .onFailure { message(it.message ?: getString(R.string.import_unreadable)) }
+    }
+
+    /** One plain link: if it's new, open the editor with it filled in so the user can name it. */
+    private suspend fun addScannedLink(url: String) {
+        val plan = withContext(Dispatchers.IO) {
+            FeedImport.plan(graph.repository.existingForImport(), ImportFile(listOf(ImportedFeed("", url, null, true)), 0))
+        }
+        if (plan.adds.isEmpty()) {
+            message(getString(R.string.scan_already_added))
+            return
+        }
+        startActivity(Intent(this, FeedEditActivity::class.java).putExtra(FeedEditActivity.EXTRA_URL, url))
+    }
+
+    /** After a scan: offer the next one (default focus), since a big list spans several codes. */
+    private fun offerScan(body: String, again: String, title: String?) {
+        val dialog = AlertDialog.Builder(this)
+            .apply { if (title != null) setTitle(title) }
+            .setMessage(body)
+            .setPositiveButton(again) { _, _ -> withCamera(::startScan) }
+            .setNegativeButton(R.string.scan_done, null)
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+    }
+
+    /** Shared by the file import and QR codes: merge by URL, then sync the new calendars. */
+    private suspend fun importFeeds(parsed: ImportFile): Result<String> {
+        val result = withContext(Dispatchers.IO) {
+            try {
+                val plan = FeedImport.plan(graph.repository.existingForImport(), parsed)
+                val added = graph.repository.applyImport(plan)
+                Result.success(plan.summary() to added)
+            } catch (e: Exception) {
+                Log.w(TAG, "import failed: ${e.javaClass.simpleName}")
+                Result.failure(Exception(getString(R.string.import_unreadable)))
+            }
+        }
+        return result.map { (summary, added) ->
+            if (added.isNotEmpty()) SyncScheduler.syncNow(this@CalendarsActivity)
+            summary
+        }
     }
 
     private fun runImport() {
@@ -165,12 +252,9 @@ class CalendarsActivity : FlipBaseActivity() {
                 message(getString(R.string.import_not_found))
                 return@launch
             }
-            val result = withContext(Dispatchers.IO) {
+            val parsed = withContext(Dispatchers.IO) {
                 try {
-                    val parsed = FeedImport.parse(importer.read(file))
-                    val plan = FeedImport.plan(graph.repository.existingForImport(), parsed)
-                    val added = graph.repository.applyImport(plan)
-                    Result.success(plan.summary() to added)
+                    Result.success(FeedImport.parse(importer.read(file)))
                 } catch (e: ImportFormatException) {
                     Result.failure(e)
                 } catch (e: Exception) {
@@ -178,10 +262,9 @@ class CalendarsActivity : FlipBaseActivity() {
                     Result.failure(Exception(getString(R.string.import_unreadable)))
                 }
             }
-            result.onSuccess { (summary, added) ->
-                if (added.isNotEmpty()) SyncScheduler.syncNow(this@CalendarsActivity)
-                offerDelete(file, summary)
-            }.onFailure { message(it.message ?: getString(R.string.import_unreadable)) }
+            parsed.fold({ importFeeds(it) }, { Result.failure(it) })
+                .onSuccess { summary -> offerDelete(file, summary) }
+                .onFailure { message(it.message ?: getString(R.string.import_unreadable)) }
         }
     }
 
@@ -275,5 +358,7 @@ class CalendarsActivity : FlipBaseActivity() {
     companion object {
         private const val TAG = "TurboCalCalendars"
         private const val REQUEST_STORAGE = 1
+        private const val REQUEST_CAMERA = 2
+        private const val REQUEST_SCAN = 3
     }
 }
