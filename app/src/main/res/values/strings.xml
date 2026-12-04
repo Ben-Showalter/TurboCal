@@ -207,4 +207,26 @@
     <string name="scan_more">Scan the next code if there is one.</string>
     <string name="scan_done">Done</string>
     <string name="scan_already_added">That calendar is already added.</string>
+
+    <!-- Round 10: open on, complete, repeat if not done -->
+    <string name="settings_start_view">Open on</string>
+    <string name="notify_repeat">Repeat if not done</string>
+    <string name="notify_repeat_every">Every %1$d min, until done or midnight</string>
+    <string name="title_reminders">Not done yet</string>
+    <string name="key_choose">Choose</string>
+    <string name="reminder_complete">Complete</string>
+    <string name="reminder_uncomplete">Mark not done</string>
+    <string name="reminder_leave">Leave it</string>
+    <string name="reminder_completed">Completed</string>
+    <string name="reminder_uncompleted">Marked not done</string>
+    <string name="reminders_completed_n">Completed %1$d</string>
+    <string name="reminders_complete_all">Complete all</string>
+    <string name="reminder_open_event">Open event</string>
+    <string name="reminder_open_day">Open day</string>
+    <string name="reminders_all_done">All done</string>
+    <string name="reminders_none_status">Nothing left today</string>
+    <plurals name="reminders_status">
+        <item quantity="one">%1$d not done · OK to choose</item>
+        <item quantity="other">%1$d not done · OK to choose</item>
+    </plurals>
 </resources>

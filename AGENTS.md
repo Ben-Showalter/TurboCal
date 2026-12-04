@@ -119,9 +119,10 @@ app/                       Android: storage, background work, screens
   notify/                  ReminderScheduler (one exact alarm), ReminderReceiver, BootReceiver, ReminderNotifier,
                            CoverScreenNotifier (Kyocera outer display, ported from MatChat)
   feeds/                   FeedFileImporter (finds turbocal_feeds.json)
-  ui/LaunchActivity        launcher trampoline: opens the last-used view
+  ui/LaunchActivity        launcher trampoline: opens the view chosen in Settings > App > Open on
   ui/base/                 FlipBaseActivity (keys, theme), KeyMap, SystemBars, CalendarActivity, RowAdapter
   ui/scan/                 ScanQrActivity (camera preview → QR text)
+  ui/reminders/            ReminderListActivity ("Not done yet": what every reminder opens)
   ui/month|week|day|agenda|detail|eventedit|settings|feededit|update/
 tools/qr-generator.html    offline page that turns calendar links into QR codes (§7)
 ```
@@ -196,6 +197,10 @@ named compatibility quirks below.
   phone-calendar events exist nowhere else.
 - `events`: feedId (cascade delete), uid, recurrenceKey, title, location, description, `kind`
   (all-day / timed / floating), `startKey`, `endKey`.
+- `completions` (v3, owner round 10): feedId (cascade delete), uid, startKey, completedAt;
+  primary key (feedId, uid, startKey), which survives a feed's rows being rebuilt on every
+  sync. Saved on the phone only, never written back to a feed. The event queries LEFT JOIN
+  it into `completed`; sync prunes rows older than the window's back edge (`MIGRATION_2_3`).
 - **Keys** (`EventTime.startKey/endKey`) are epoch millis. A timed key is the real instant. An
   all-day or floating key reads its wall time as if it were UTC, so it is within ±14 h of the
   real instant in any zone. Range queries widen by `EventTime.KEY_SLACK_MILLIS` and then filter
@@ -329,7 +334,16 @@ Screens:
     locale's first day. Title "This week" / "Next week" / "Last week", otherwise the dates.
   - Day: all-day events at the top.
   - Agenda: days with events, opening on today.
-- **Event detail**: read-only for feeds. For phone events: Edit / Delete this one / Delete.
+- **Event detail**: read-only for feeds. Options: **Complete** / **Mark not done** on every event
+  (round 10); for phone events also Edit / Delete this one / Delete.
+- **Not done yet** (`ReminderListActivity`, owner round 10): what every reminder notification
+  opens. It lists `Reminders.pending` (notified, not completed, until midnight after the
+  event's last day), live, with "past 2 hr" per row.
+  - OK on a row asks **Complete** (default focus) / **Leave it**.
+  - The left soft key completes the focused row; Options has Complete all / Open event / Open day.
+  - With nothing pending it shows a selectable "All done" row. `singleTop`.
+- **Completed events** show "✓ " before the title in secondary text in Day, Week, Agenda and
+  the month's day list (`Formats.doneTitle`, `Row.Event.completed`).
 - **Event edit** (phone calendar): OK or any digit on a date/time row opens a **keypad picker**
   (`KeypadPicker`, logic in core `input/KeypadEntry`, unit-tested): type the numbers (fields
   advance by themselves; on AM/PM, 2 = AM and 7 = PM), ‹ › move between fields, ˄˅ change one,
@@ -338,13 +352,28 @@ Screens:
   status. OK shows/hides it; left soft key **Edit** (edit, sync or export, delete); right soft
   key **Add** (Scan QR code, import feeds file, type a link, import .ics into the phone calendar).
 - **Settings** is a menu: **Sync** (Sync now, interval), **Notifications** (on/off, lead time,
-  all-day time, outer display, test), **Calendars** (opens the screen above), **App** (theme,
-  software update, key help).
+  all-day time, repeat if not done, outer display, test), **Calendars** (opens the screen above),
+  **App** (theme, open on, software update, key help).
 
 ### Notifications (owner, round 7)
 - **On by default, 5 minutes before** (choices: at start, 5/10/15/30 min before). All-day events
   notify on their first day at a chosen time (default 8:00 AM), with no lead. Only shown
   calendars notify; one master switch.
+- **Repeat until done** (owner, round 10): an event that has notified and isn't completed is
+  repeated every `repeatMinutes` (Settings "Repeat if not done": Off/5/10/15/30/60, **default
+  15**), until it is completed or midnight after its last day (`Reminders.nextRepeat`: after the
+  last repeat, or after the earliest open event's first reminder).
+  - It is **one** notification (`ReminderNotifier.REPEAT_ID`), replaced each time, listing every
+    open event: "Dentist · past 2 hr" (`ReminderTexts.repeat`). It re-alerts at the same max
+    priority, with the cover card.
+  - Posting it cancels those events' first reminders.
+  - Completed events never notify. The scheduler's one alarm is the earlier of the next group
+    and the next repeat.
+- **Opening a notification dismisses it**: every reminder's content intent opens
+  `ReminderListActivity`, which cancels that notification id (and its cover card) itself,
+  because the Kyocera launcher ignores `setAutoCancel` (round 10 bug).
+  - `ReminderNotifier.tidy` (on every reschedule) removes first reminders whose events are all
+    completed or past their day, and the repeat once nothing is pending.
 - **Events that notify at the same instant are one notification** (`Reminders.nextGroup` /
   `groupAt`), inbox-style with a line per event; the text comes from core `ReminderTexts`.
 - **One exact alarm at a time** (`ReminderScheduler`, AlarmManager per the guide:
@@ -379,8 +408,9 @@ Navigation rules (owner decisions, §11):
   Views open each other with `CalendarActivity.openView` (`FLAG_ACTIVITY_REORDER_TO_FRONT`, the
   date arrives in `onNewIntent`), so there is at most one of each and Back walks back through
   them; Back on the first view leaves the app.
-- `LaunchActivity` reopens the last view (`Prefs.lastView`) on today. Detail, Settings pages
-  and editors go back normally.
+- `LaunchActivity` opens `Prefs.startView` (Settings > App > **Open on**: Month/Week/Day/Agenda,
+  default Month; owner round 10, replacing "the last view used") on today. Detail, Settings
+  pages and editors go back normally.
 
 One framework `Activity` per screen, each extending `FlipBaseActivity` (Agenda/Day/Month extend
 `CalendarActivity`). **Logic and every displayed string come from `:core` `display/`**
@@ -510,7 +540,10 @@ published by hand**: there is **no CI release workflow**. Don't add one unless a
   `7`/`9` as aliases. Change this only on the owner's explicit instruction, and update §8 and the
   README together.
 - **Back goes back, End goes home** (owner, round 6, replacing round 2's "Back exits from every
-  calendar view"). The launcher reopens the view you were last on.
+  calendar view"). The launcher opens the view set in Settings > App > Open on (round 10).
+- **Reminders can be completed and repeat until done** (owner, round 10): every event that
+  notifies, feeds included (completion is local only), repeats every 15 min by default until
+  completed or the end of its day. Opening any reminder opens the "Not done yet" list.
 - **Calendars screen soft keys** (owner, round 6): left = Edit, right = **Add**, instead of the
   guide's right = Options.
 - **One writable calendar, "On this phone"** (owner, round 2). Subscribed feeds stay read-only:

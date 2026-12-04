@@ -12,4 +12,13 @@ data class DisplayEvent(
     val location: String,
     val description: String,
     val time: EventTime,
-)
+    /** The event's UID; with [feedId] and the instance start it names a completion (round 10). */
+    val uid: String = "",
+    /** Completed from its reminder (owner, round 10): saved on the phone only, never sent to a feed. */
+    val completed: Boolean = false,
+) {
+    /** The instance's identity across syncs: rows are rebuilt, but feed + UID + start stay. */
+    val completionKey: CompletionKey get() = CompletionKey(feedId, uid, time.startKey)
+}
+
+data class CompletionKey(val feedId: Long, val uid: String, val startKey: Long)

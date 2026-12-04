@@ -101,6 +101,7 @@ data class EventRef(
 data class EventWithFeed(
     val id: Long,
     val feedId: Long,
+    val uid: String,
     @ColumnInfo(name = "feedName") val feedName: String,
     val color: Int,
     val title: String,
@@ -109,4 +110,26 @@ data class EventWithFeed(
     val kind: Int,
     val startKey: Long,
     val endKey: Long,
+    /** A row in [CompletionEntity] for this instance (owner, round 10). */
+    val completed: Boolean,
+)
+
+/**
+ * An event instance the user completed from its reminder (owner, round 10). Saved on the
+ * phone only: feeds stay read-only. Keyed by feed + UID + instance start, which survive the
+ * re-insert of a feed's rows on every sync. Pruned after the sync window's back edge.
+ */
+@Entity(
+    tableName = "completions",
+    primaryKeys = ["feedId", "uid", "startKey"],
+    foreignKeys = [
+        ForeignKey(entity = FeedEntity::class, parentColumns = ["id"], childColumns = ["feedId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("feedId"), Index("startKey")],
+)
+data class CompletionEntity(
+    val feedId: Long,
+    val uid: String,
+    val startKey: Long,
+    val completedAt: Long,
 )

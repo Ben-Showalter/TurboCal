@@ -1,5 +1,6 @@
 package com.turbocal.app.ui.base
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -61,8 +62,14 @@ class RowAdapter(
         }
         is Row.Event -> (convertView ?: inflater.inflate(R.layout.row_event, parent, false)).also {
             it.findViewById<View>(R.id.color_bar).setBackgroundColor(colorFor(row.color))
-            it.findViewById<TextView>(R.id.time).text = row.timeLabel
-            it.findViewById<TextView>(R.id.title).text = row.title
+            val time = it.findViewById<TextView>(R.id.time)
+            time.text = row.timeLabel
+            it.findViewById<TextView>(R.id.title).apply {
+                text = row.title
+                // Completed (round 10): the ✓ is in the title; draw it in the secondary colour.
+                if (tag == null) tag = textColors
+                setTextColor(if (row.completed) time.textColors else tag as ColorStateList)
+            }
             it.findViewById<TextView>(R.id.subtitle).apply {
                 text = row.subtitle
                 visibility = if (row.subtitle.isEmpty()) View.GONE else View.VISIBLE

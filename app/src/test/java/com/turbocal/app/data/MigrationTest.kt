@@ -7,12 +7,13 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** v1 → v2 must keep existing feeds and events (installs from before the phone calendar). */
+/** v1 → v2 → v3 must keep existing feeds and events (installs from before the phone calendar and completions). */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
 class MigrationTest {
@@ -45,7 +46,7 @@ class MigrationTest {
         }
 
         val room = Room.databaseBuilder(context, TurboCalDatabase::class.java, name)
-            .addMigrations(TurboCalDatabase.MIGRATION_1_2)
+            .addMigrations(TurboCalDatabase.MIGRATION_1_2, TurboCalDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         val feeds = room.dao().allFeeds()
@@ -54,6 +55,12 @@ class MigrationTest {
         assertFalse(feeds.single().isLocal)
         assertEquals("Hello", room.dao().event(1)?.title)
         assertEquals(null, room.dao().localFeed())
+        // v3: completions start empty and work on the migrated rows (round 10).
+        assertFalse(room.dao().event(1)!!.completed)
+        room.dao().insertCompletion(CompletionEntity(1, "a", 1000, 5))
+        assertTrue(room.dao().event(1)!!.completed)
+        room.dao().deleteCompletion(1, "a", 1000)
+        assertFalse(room.dao().event(1)!!.completed)
         room.close()
     }
 }

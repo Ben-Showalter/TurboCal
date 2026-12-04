@@ -19,6 +19,8 @@ sealed class Row {
         val title: String,
         val subtitle: String,
         val color: Int,
+        /** Completed from its reminder: drawn with a ✓ (already in [title]) and secondary text. */
+        val completed: Boolean = false,
     ) : Row() {
         // An event shown on several days needs a distinct id per day.
         override val stableId get() = eventId * 4096 + Math.floorMod(date.toEpochDay(), 4096L)
@@ -40,9 +42,10 @@ private fun eventRow(e: DisplayEvent, day: LocalDate, zone: ZoneId, fmt: Formats
     eventId = e.id,
     date = day,
     timeLabel = fmt.rowTime(e.time, day, zone),
-    title = e.title.ifBlank { NO_TITLE },
+    title = Formats.doneTitle(e.title.ifBlank { NO_TITLE }, e.completed),
     subtitle = e.location,
     color = e.color,
+    completed = e.completed,
 )
 
 /**

@@ -94,6 +94,68 @@ class NotifyTest {
         assertEquals("All day", single.text)
     }
 
+    // --- Round 10: complete, and repeat until done (end of the event's day) ---
+
+    @Test fun `defaults repeat every 15 minutes`() {
+        assertEquals(15, s.repeatMinutes)
+        assertEquals(listOf(0, 5, 10, 15, 30, 60), Reminders.REPEAT_CHOICES)
+    }
+
+    @Test fun `completed events don't notify and aren't pending`() {
+        val a = ev(1, "Dentist", at("2026-10-28T13:30:00Z", "2026-10-28T14:30:00Z"))
+        val done = a.copy(completed = true)
+        assertNull(Reminders.nextGroup(listOf(done), s, ny, Instant.parse("2026-10-28T12:00:00Z")))
+        assertNull(Reminders.groupAt(listOf(done), s, ny, Instant.parse("2026-10-28T13:25:00Z")))
+        val now = Instant.parse("2026-10-28T15:00:00Z")
+        assertEquals(listOf("Dentist"), Reminders.pending(listOf(a), s, ny, now).map { it.title })
+        assertTrue(Reminders.pending(listOf(done), s, ny, now).isEmpty())
+        assertTrue(Reminders.pending(listOf(a), s.copy(enabled = false), ny, now).isEmpty())
+    }
+
+    @Test fun `pending starts at the first reminder and ends at midnight`() {
+        val a = ev(1, "Dentist", at("2026-10-28T13:30:00Z", "2026-10-28T14:30:00Z")) // 9:30 AM EDT
+        assertTrue(Reminders.pending(listOf(a), s, ny, Instant.parse("2026-10-28T13:24:00Z")).isEmpty())
+        assertEquals(1, Reminders.pending(listOf(a), s, ny, Instant.parse("2026-10-28T13:25:00Z")).size)
+        assertEquals(1, Reminders.pending(listOf(a), s, ny, Instant.parse("2026-10-29T03:59:00Z")).size) // 11:59 PM
+        assertTrue(Reminders.pending(listOf(a), s, ny, Instant.parse("2026-10-29T04:00:00Z")).isEmpty()) // midnight
+        // An all-day event is pending from its notify time until the end of its last day.
+        val trip = ev(2, "Trip", EventTime.AllDay(LocalDate.of(2026, 10, 28), LocalDate.of(2026, 10, 30)))
+        assertEquals(1, Reminders.pending(listOf(trip), s, ny, Instant.parse("2026-10-30T03:00:00Z")).size)
+        assertTrue(Reminders.pending(listOf(trip), s, ny, Instant.parse("2026-10-30T04:00:00Z")).isEmpty())
+    }
+
+    @Test fun `repeats every N minutes after the first reminder, then after the last repeat`() {
+        val a = ev(1, "Dentist", at("2026-10-28T13:30:00Z", "2026-10-28T14:30:00Z"))
+        val b = ev(2, "Call", at("2026-10-28T14:00:00Z", "2026-10-28T14:30:00Z"))
+        val pending = listOf(a, b)
+        assertEquals(Instant.parse("2026-10-28T13:40:00Z"), Reminders.nextRepeat(pending, s, ny, null))
+        assertEquals(Instant.parse("2026-10-28T13:55:00Z"), Reminders.nextRepeat(pending, s, ny, Instant.parse("2026-10-28T13:40:00Z")))
+        // A repeat from yesterday doesn't anchor today's.
+        assertEquals(Instant.parse("2026-10-28T13:40:00Z"), Reminders.nextRepeat(pending, s, ny, Instant.parse("2026-10-27T20:00:00Z")))
+        assertNull(Reminders.nextRepeat(pending, s.copy(repeatMinutes = 0), ny, null))
+        assertNull(Reminders.nextRepeat(emptyList(), s, ny, null))
+        // Nothing after midnight: the last repeat of the day is the final one.
+        assertNull(Reminders.nextRepeat(pending, s, ny, Instant.parse("2026-10-29T03:50:00Z")))
+    }
+
+    @Test fun `repeat text says how long past`() {
+        assertEquals("past 25 min", Formats.past(25))
+        assertEquals("past 2 hr", Formats.past(135))
+        assertEquals("in 5 min", Formats.past(-5))
+        val a = ev(1, "Dentist", at("2026-10-28T13:30:00Z", "2026-10-28T14:30:00Z"))
+        val now = Instant.parse("2026-10-28T15:35:00Z")
+        val one = ReminderTexts.repeat(listOf(a), ny, now, fmt)
+        assertEquals("Dentist · past 2 hr", one.title)
+        assertEquals("9:30 AM · not done yet", one.text)
+        assertEquals("Dentist past 2 hr", one.cover)
+        val b = ev(2, "Call", at("2026-10-28T15:10:00Z", "2026-10-28T15:30:00Z"))
+        val trip = ev(3, "Trip", EventTime.AllDay(LocalDate.of(2026, 10, 28), LocalDate.of(2026, 10, 29)))
+        val two = ReminderTexts.repeat(listOf(trip, a, b), ny, now, fmt)
+        assertEquals("3 events not done", two.title)
+        assertEquals(listOf("Trip · today", "Dentist · past 2 hr", "Call · past 25 min"), two.lines)
+        assertEquals("3 not done: Trip, Dentist, Call", two.cover)
+    }
+
     @Test fun `cover ticker helpers`() {
         assertEquals("9:25 AM · Dentist", coverLine("9:25 AM", "Dentist", 120))
         assertEquals("abcd…", coverDisplayText("abcdefgh", 5))

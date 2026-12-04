@@ -33,7 +33,7 @@ import java.util.Locale
  * them in that order, Options opens the menu, the number keys are shortcuts,
  * and the status line shows sync state. Views stack (see [openView]), so
  * Back/Clear returns to the previous view and End goes home (owner, round 6);
- * the launcher reopens the last view.
+ * the launcher opens the view chosen in Settings (round 10).
  */
 abstract class CalendarActivity : FlipBaseActivity() {
 
@@ -63,7 +63,6 @@ abstract class CalendarActivity : FlipBaseActivity() {
     override fun onResume() {
         super.onResume()
         if (isFinishing || recreating) return
-        graph.prefs.lastView = view
         // The calendar is open, so reminder cards on the outer display have been seen.
         graph.reminders.notifier.clearCovers()
         // Left open past midnight: rebuild so "Today" and the window move on.

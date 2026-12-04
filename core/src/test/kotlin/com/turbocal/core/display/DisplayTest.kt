@@ -53,6 +53,15 @@ class DisplayTest {
         assertEquals(rows.size, rows.map { it.stableId }.toSet().size)
     }
 
+    @Test fun `completed events get a check mark and stay in place`() {
+        val day = LocalDate.of(2026, 10, 28)
+        val rows = DayBuilder.build(events.map { if (it.id == 1L) it.copy(completed = true) else it }, day, zone, fmt)
+        val dentist = rows.filterIsInstance<Row.Event>().single { it.eventId == 1L }
+        assertEquals("\u2713 Dentist", dentist.title)
+        assertTrue(dentist.completed)
+        assertEquals(false, rows.filterIsInstance<Row.Event>().single { it.eventId == 2L }.completed)
+    }
+
     @Test fun `day view lists all-day first, empty day gets a row`() {
         val rows = DayBuilder.build(events, LocalDate.of(2026, 10, 28), zone, fmt)
         assertEquals(listOf("Holiday", "Dentist", "Late show"), rows.map { (it as Row.Event).title })

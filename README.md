@@ -18,7 +18,8 @@ and AI agents: read [AGENTS.md](AGENTS.md) first.
 ## Views
 
 Four views, switched with the **View** key in this order: **Month → Week → Day → Agenda**.
-The first launch opens Month. After that TurboCal opens the view you left, on today.
+TurboCal opens on **Month**, on today. To open on another view, change it in Settings → App →
+**Open on**.
 
 - **Month:** a grid of blocks. Each event is a full-width stripe in its calendar's colour,
   stacked inside the day's block, with "+N" when they don't all fit. Under the grid you see
@@ -44,7 +45,7 @@ The first launch opens Month. After that TurboCal opens the view you left, on to
 | `0` | Sync now |
 | `*` | Settings |
 | Back / Clear | Back to the previous screen, including the previous view |
-| End | Go to the phone's home screen (TurboCal reopens on the view you left) |
+| End | Go to the phone's home screen |
 
 In Settings the left soft key is **Sync** and the right one shows this key list. In a text
 field the keys type, and Clear deletes a character.
@@ -59,7 +60,21 @@ TurboCal reminds you before events start. It is **on by default, 5 minutes befor
 - With the flip closed, the reminder also shows on the **outer display** with the time in front,
   scrolling if it's long ("9:25 AM · Dentist in 5 min"). It shows again each time you close the
   flip, until you open TurboCal or clear the notification.
-- Hidden calendars don't notify. Tapping a notification opens that day.
+- Hidden calendars don't notify.
+
+### Completing a reminder
+
+Opening any TurboCal notification opens **Not done yet**: every event that has reminded you
+today and isn't done, e.g. "Dentist · past 2 hr". Opening it also clears the notification.
+
+- Press **OK** on an event, then choose **Complete**, or **Leave it** to be reminded again.
+- The left soft key (**Complete**) completes the selected event at once. Options has
+  **Complete all**, **Open event** and **Open day**.
+- If you leave an event, TurboCal reminds you again **every 15 minutes** ("Dentist · past 2 hr")
+  until you complete it or the day ends. All the events still open come in one notification.
+- Completed events show a **✓** in grey in the Day, Week and Agenda views and under the month
+  grid. To undo, open the event, press Options, then **Mark not done**.
+- Completing is saved only on the phone. Nothing is sent to Google or Outlook.
 
 Settings → **Notifications**:
 
@@ -68,6 +83,7 @@ Settings → **Notifications**:
 | Event notifications | On / Off |
 | Notify | When the event starts, or 5 / 10 / 15 / 30 min before |
 | All-day events at | Opens the time picker |
+| Repeat if not done | Off, or every 5 / 10 / 15 / 30 / 60 min (15 by default), until the event is completed or the day ends |
 | Outer display | On / Off |
 | Run in background | Lets reminders and sync run without the battery saver delaying them. TurboCal asks once on first start; if the phone shows a list instead, find TurboCal, press OK, choose **Don't optimize**, then press Back |
 | Send a test notification | Checks sound, vibration, light and the outer display now |
@@ -92,8 +108,8 @@ Options → **Calendars** (or Settings → Calendars) lists every calendar with 
 - **Sync:** Sync now, and how often to sync in the background.
 - **Notifications:** see above.
 - **Calendars:** opens the Calendars screen.
-- **App:** Theme (Light or Dark, OK to switch; Light is the default),
-  Software update, Key help.
+- **App:** Theme (Light or Dark, OK to switch; Light is the default), Open on (the view TurboCal
+  opens on: Month, Week, Day or Agenda; OK to switch), Software update, Key help.
 
 ## The "On this phone" calendar
 

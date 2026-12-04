@@ -81,6 +81,12 @@ class CalendarRepository(private val dao: TurboCalDao, private val prefs: Prefs)
         return plan.adds.map { addFeed(it.name, it.url, it.color, it.enabled) }
     }
 
+    /** Completes one instance (owner, round 10); the views and the reminder list update live. */
+    suspend fun complete(e: DisplayEvent, now: Long = System.currentTimeMillis()) =
+        dao.insertCompletion(CompletionEntity(e.feedId, e.uid, e.time.startKey, now))
+
+    suspend fun uncomplete(e: DisplayEvent) = dao.deleteCompletion(e.feedId, e.uid, e.time.startKey)
+
     private fun EventWithFeed.toDisplay() = DisplayEvent(
         id = id,
         feedId = feedId,
@@ -90,5 +96,7 @@ class CalendarRepository(private val dao: TurboCalDao, private val prefs: Prefs)
         location = location,
         description = description,
         time = EventTime.fromKeys(EventTime.Kind.of(kind), startKey, endKey),
+        uid = uid,
+        completed = completed,
     )
 }

@@ -34,7 +34,7 @@ import java.util.Locale
  * Settings: a menu of three pages (AGENTS.md §8), each its own screen.
  *  - Sync: sync now, interval.
  *  - Calendars: opens the Calendars screen (CalendarsActivity).
- *  - App: theme, show disabled calendars, software update, key help.
+ *  - App: theme, the view the app opens on, software update, key help.
  * One list per page; OK acts on the selected row; Back returns to the menu.
  */
 class SettingsActivity : FlipBaseActivity() {
@@ -141,6 +141,9 @@ class SettingsActivity : FlipBaseActivity() {
     private fun leadLabel(minutes: Int): String =
         if (minutes == 0) getString(R.string.notify_lead_at_start) else getString(R.string.notify_lead_before, minutes)
 
+    private fun repeatLabel(minutes: Int): String =
+        if (minutes == 0) getString(R.string.off) else getString(R.string.notify_repeat_every, minutes)
+
     private fun allDayTime(): LocalTime = LocalTime.of(graph.prefs.allDayNotifyMinutes / 60, graph.prefs.allDayNotifyMinutes % 60)
 
     private fun notifySummary(): String =
@@ -156,6 +159,7 @@ class SettingsActivity : FlipBaseActivity() {
         if (on) {
             items += Item.Action("notify_lead", getString(R.string.notify_lead), leadLabel(graph.prefs.notifyLeadMinutes), 2)
             items += Item.Action("notify_allday", getString(R.string.notify_allday), formats.time(allDayTime()), 3)
+            items += Item.Action("notify_repeat", getString(R.string.notify_repeat), repeatLabel(graph.prefs.repeatMinutes), 7)
             items += Item.Action(
                 "notify_cover", getString(R.string.notify_cover),
                 getString(if (graph.prefs.coverCards) R.string.on else R.string.off) + " · " + getString(R.string.notify_cover_sub), 4,
@@ -179,6 +183,7 @@ class SettingsActivity : FlipBaseActivity() {
         val badge = (updateStatus as? UpdateStatus.Available)?.let { " · " + getString(R.string.update_badge, it.info.tag) } ?: ""
         return listOf(
             Item.Action("theme", getString(R.string.settings_theme), graph.prefs.theme.label, 1),
+            Item.Action("start_view", getString(R.string.settings_start_view), graph.prefs.startView.label, 2),
             Item.Action("update", getString(R.string.settings_update), getString(R.string.update_installed, graph.updates.currentVersion()) + badge, 3),
             Item.Action("keys", getString(R.string.menu_keys), "", 4),
         )
@@ -202,6 +207,11 @@ class SettingsActivity : FlipBaseActivity() {
                     graph.prefs.notifyLeadMinutes = choices[(choices.indexOf(graph.prefs.notifyLeadMinutes) + 1) % choices.size]
                     notifyChanged()
                 }
+                item.key == "notify_repeat" -> {
+                    val choices = Reminders.REPEAT_CHOICES
+                    graph.prefs.repeatMinutes = choices[(choices.indexOf(graph.prefs.repeatMinutes) + 1) % choices.size]
+                    notifyChanged()
+                }
                 item.key == "notify_allday" -> KeypadPicker.pickTime(this, getString(R.string.picker_allday_time), allDayTime(), null) {
                     graph.prefs.allDayNotifyMinutes = it.hour * 60 + it.minute
                     notifyChanged()
@@ -216,6 +226,10 @@ class SettingsActivity : FlipBaseActivity() {
                     toast(R.string.notify_test_sent)
                 }
                 item.key == "theme" -> toggleTheme()
+                item.key == "start_view" -> {
+                    graph.prefs.startView = graph.prefs.startView.next()
+                    render()
+                }
                 item.key == "update" -> startActivity(Intent(this, UpdateActivity::class.java))
                 item.key == "keys" -> onOptionsKey()
             }

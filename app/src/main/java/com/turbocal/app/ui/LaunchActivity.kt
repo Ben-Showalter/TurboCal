@@ -8,13 +8,13 @@ import com.turbocal.app.ui.base.CalendarActivity
 import java.time.LocalDate
 
 /**
- * The launcher entry. Shows nothing: it opens the calendar view the app was
- * last on (Month the first time), on today, and finishes.
+ * The launcher entry. Shows nothing: it opens the view chosen in Settings >
+ * App > Open on (Month by default; owner, round 10), on today, and finishes.
  */
 class LaunchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val view = (application as TurboCalApp).graph.prefs.lastView
+        val view = (application as TurboCalApp).graph.prefs.startView
         // Clear the task so the view is alone on the back stack and Back exits.
         startActivity(
             CalendarActivity.intentFor(this, CalendarActivity.classFor(view), LocalDate.now())

@@ -133,5 +133,19 @@ class Formats(locale: Locale = Locale.getDefault(), use24h: Boolean = false) {
 
     companion object {
         const val ALL_DAY = "All day"
+
+        /** A completed event's title in the lists (owner, round 10). */
+        fun doneTitle(title: String, completed: Boolean): String = if (completed) "\u2713 $title" else title
+
+        /**
+         * How far past its start an event is, for repeat reminders (owner: "past 2 hr").
+         * Under an hour in minutes, then whole hours; before the start "in N min".
+         */
+        fun past(minutesSinceStart: Long): String = when {
+            minutesSinceStart < 0 -> "in ${-minutesSinceStart} min"
+            minutesSinceStart == 0L -> "now"
+            minutesSinceStart < 60 -> "past $minutesSinceStart min"
+            else -> "past ${minutesSinceStart / 60} hr"
+        }
     }
 }

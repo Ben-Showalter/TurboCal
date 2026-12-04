@@ -38,8 +38,8 @@ class DetailActivity : FlipBaseActivity() {
             val e = graph.repository.event(id)
             event = e
             ref = graph.repository.eventRef(id)
-            // Phone-calendar events can be changed: left = Edit, right = Options.
-            if (isLocal) setSoftkeys(getString(R.string.key_edit), "", getString(R.string.key_options))
+            // Phone-calendar events can be changed: left = Edit. Options (Complete, round 10) on every event.
+            setSoftkeys(getString(if (isLocal) R.string.key_edit else R.string.key_day), "", getString(R.string.key_options))
             render(e)
         }
     }
@@ -53,7 +53,7 @@ class DetailActivity : FlipBaseActivity() {
         val zone = ZoneId.systemDefault()
         val formats = Formats(Locale.getDefault(), DateFormat.is24HourFormat(this))
         findViewById<View>(R.id.color_bar).setBackgroundColor(calendarColor(e.color))
-        title.text = e.title.ifBlank { "(No title)" }
+        title.text = Formats.doneTitle(e.title.ifBlank { "(No title)" }, e.completed)
         title.paint.isFakeBoldText = true // stock font has no bold (guide §4)
         findViewById<TextView>(R.id.`when`).text = formats.detailWhen(e.time, zone, LocalDate.now(zone))
         findViewById<TextView>(R.id.location).apply {
@@ -82,15 +82,30 @@ class DetailActivity : FlipBaseActivity() {
 
     override fun onOptionsKey() {
         val r = ref ?: return
-        if (!isLocal) return
-        val repeating = r.recurrenceKey.isNotEmpty()
+        val e = event ?: return
         val actions = ArrayList<Pair<String, () -> Unit>>()
-        actions += getString(R.string.event_menu_edit) to { edit() }
-        if (repeating) actions += getString(R.string.event_menu_delete_one) to { confirm(R.string.event_delete_one_confirm) { graph.local.deleteOccurrence(r.uid, r.recurrenceKey) } }
-        actions += getString(if (repeating) R.string.event_menu_delete_all else R.string.event_menu_delete) to {
-            confirm(R.string.event_delete_confirm) { graph.local.delete(r.uid) }
+        // Completing is saved on the phone only, so feed events can be completed too (round 10).
+        actions += getString(if (e.completed) R.string.reminder_uncomplete else R.string.reminder_complete) to { toggleCompleted(e) }
+        if (isLocal) {
+            val repeating = r.recurrenceKey.isNotEmpty()
+            actions += getString(R.string.event_menu_edit) to { edit() }
+            if (repeating) actions += getString(R.string.event_menu_delete_one) to { confirm(R.string.event_delete_one_confirm) { graph.local.deleteOccurrence(r.uid, r.recurrenceKey) } }
+            actions += getString(if (repeating) R.string.event_menu_delete_all else R.string.event_menu_delete) to {
+                confirm(R.string.event_delete_confirm) { graph.local.delete(r.uid) }
+            }
         }
         AlertDialog.Builder(this).setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }.show()
+    }
+
+    private fun toggleCompleted(e: DisplayEvent) {
+        scope.launch {
+            if (e.completed) graph.repository.uncomplete(e) else graph.repository.complete(e)
+            toast(if (e.completed) R.string.reminder_uncompleted else R.string.reminder_completed)
+            graph.reminders.rescheduleAsync()
+            val fresh = graph.repository.event(e.id)
+            event = fresh
+            render(fresh)
+        }
     }
 
     /** The instance ids change when the calendar is re-expanded, so this screen closes behind the editor. */

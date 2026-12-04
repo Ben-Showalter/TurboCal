@@ -107,7 +107,10 @@ class MonthActivity : CalendarActivity() {
             val v = layoutInflater.inflate(R.layout.row_day_info, dayInfo, false)
             v.findViewById<View>(R.id.color_bar).setBackgroundColor(calendarColor(r.color))
             v.findViewById<TextView>(R.id.time).text = r.timeLabel
-            v.findViewById<TextView>(R.id.title).text = r.title
+            v.findViewById<TextView>(R.id.title).apply {
+                text = r.title
+                if (r.completed) setTextColor(themeColor(R.attr.tcTextSecondary))
+            }
             dayInfo.addView(v)
         }
         val hidden = rows.size - fit

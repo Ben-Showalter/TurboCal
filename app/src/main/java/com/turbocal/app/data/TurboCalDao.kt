@@ -2,6 +2,7 @@ package com.turbocal.app.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
@@ -62,8 +63,9 @@ abstract class TurboCalDao {
      * EventTime.KEY_SLACK_MILLIS and then filter exactly with EventTime.overlaps.
      */
     @Query(
-        "SELECT e.id, e.feedId, f.name AS feedName, f.color AS color, e.title, e.location, e.description, " +
-            "e.kind, e.startKey, e.endKey FROM events e INNER JOIN feeds f ON f.id = e.feedId " +
+        "SELECT e.id, e.feedId, e.uid, f.name AS feedName, f.color AS color, e.title, e.location, e.description, " +
+            "e.kind, e.startKey, e.endKey, (c.feedId IS NOT NULL) AS completed FROM events e INNER JOIN feeds f ON f.id = e.feedId " +
+            "LEFT JOIN completions c ON c.feedId = e.feedId AND c.uid = e.uid AND c.startKey = e.startKey " +
             "WHERE e.endKey >= :fromKey AND e.startKey < :toKey AND (f.enabled = 1 OR :showDisabled = 1) " +
             "ORDER BY e.startKey, e.id",
     )
@@ -71,21 +73,35 @@ abstract class TurboCalDao {
 
     /** One-shot copy of [eventsBetween], for the reminder scheduler. */
     @Query(
-        "SELECT e.id, e.feedId, f.name AS feedName, f.color AS color, e.title, e.location, e.description, " +
-            "e.kind, e.startKey, e.endKey FROM events e INNER JOIN feeds f ON f.id = e.feedId " +
+        "SELECT e.id, e.feedId, e.uid, f.name AS feedName, f.color AS color, e.title, e.location, e.description, " +
+            "e.kind, e.startKey, e.endKey, (c.feedId IS NOT NULL) AS completed FROM events e INNER JOIN feeds f ON f.id = e.feedId " +
+            "LEFT JOIN completions c ON c.feedId = e.feedId AND c.uid = e.uid AND c.startKey = e.startKey " +
             "WHERE e.endKey >= :fromKey AND e.startKey < :toKey AND (f.enabled = 1 OR :showDisabled = 1) " +
             "ORDER BY e.startKey, e.id",
     )
     abstract suspend fun eventsBetweenOnce(fromKey: Long, toKey: Long, showDisabled: Boolean): List<EventWithFeed>
 
     @Query(
-        "SELECT e.id, e.feedId, f.name AS feedName, f.color AS color, e.title, e.location, e.description, " +
-            "e.kind, e.startKey, e.endKey FROM events e INNER JOIN feeds f ON f.id = e.feedId WHERE e.id = :id",
+        "SELECT e.id, e.feedId, e.uid, f.name AS feedName, f.color AS color, e.title, e.location, e.description, " +
+            "e.kind, e.startKey, e.endKey, (c.feedId IS NOT NULL) AS completed FROM events e INNER JOIN feeds f ON f.id = e.feedId " +
+            "LEFT JOIN completions c ON c.feedId = e.feedId AND c.uid = e.uid AND c.startKey = e.startKey WHERE e.id = :id",
     )
     abstract suspend fun event(id: Long): EventWithFeed?
 
     @Query("SELECT e.id, e.feedId, e.uid, e.recurrenceKey, f.source FROM events e INNER JOIN feeds f ON f.id = e.feedId WHERE e.id = :id")
     abstract suspend fun eventRef(id: Long): EventRef?
+
+    // --- Completed reminders (owner, round 10) ---
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertCompletion(c: CompletionEntity)
+
+    @Query("DELETE FROM completions WHERE feedId = :feedId AND uid = :uid AND startKey = :startKey")
+    abstract suspend fun deleteCompletion(feedId: Long, uid: String, startKey: Long)
+
+    /** Completions of instances that start before [beforeKey] (past the sync window): no longer shown. */
+    @Query("DELETE FROM completions WHERE startKey < :beforeKey")
+    abstract suspend fun pruneCompletions(beforeKey: Long)
 
     // --- "On this phone" calendar ---
 

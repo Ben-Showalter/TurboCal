@@ -23,10 +23,14 @@ class Prefs(context: Context) {
         get() = AppTheme.values().firstOrNull { it.name == sp.getString(KEY_THEME, null) } ?: AppTheme.LIGHT
         set(v) = sp.edit().putString(KEY_THEME, v.name).apply()
 
-    /** The calendar view the app was last on; the launcher reopens it. */
-    var lastView: CalendarView
-        get() = CalendarView.values().firstOrNull { it.name == sp.getString(KEY_LAST_VIEW, null) } ?: CalendarView.MONTH
-        set(v) = sp.edit().putString(KEY_LAST_VIEW, v.name).apply()
+    /**
+     * The view the app opens on (Settings > App > Open on; owner, round 10, replacing "the last
+     * view used"). Until it is set, the last view saved by earlier versions, then Month.
+     */
+    var startView: CalendarView
+        get() = (sp.getString(KEY_START_VIEW, null) ?: sp.getString(KEY_LAST_VIEW, null))
+            .let { name -> CalendarView.values().firstOrNull { it.name == name } } ?: CalendarView.MONTH
+        set(v) = sp.edit().putString(KEY_START_VIEW, v.name).apply()
 
     // --- Notifications (Settings > Notifications; owner defaults: on, 5 min before) ---
 
@@ -53,6 +57,16 @@ class Prefs(context: Context) {
         get() = sp.getLong(KEY_LAST_REMINDER, -1).takeIf { it >= 0 }
         set(v) = sp.edit().putLong(KEY_LAST_REMINDER, v ?: -1).apply()
 
+    /** Minutes between "not done" repeats; 0 = off (owner, round 10: default 15). */
+    var repeatMinutes: Int
+        get() = sp.getInt(KEY_REPEAT, 15)
+        set(v) = sp.edit().putInt(KEY_REPEAT, v).apply()
+
+    /** When the last "not done" repeat was posted, so the next comes [repeatMinutes] later. */
+    var lastRepeatAt: Long?
+        get() = sp.getLong(KEY_LAST_REPEAT, -1).takeIf { it >= 0 }
+        set(v) = sp.edit().putLong(KEY_LAST_REPEAT, v ?: -1).apply()
+
     var askedBatteryExemption: Boolean
         get() = sp.getBoolean(KEY_ASKED_BATTERY, false)
         set(v) = sp.edit().putBoolean(KEY_ASKED_BATTERY, v).apply()
@@ -65,6 +79,7 @@ class Prefs(context: Context) {
         enabled = notifyEnabled,
         leadMinutes = notifyLeadMinutes,
         allDayTime = LocalTime.of(allDayNotifyMinutes / 60, allDayNotifyMinutes % 60),
+        repeatMinutes = repeatMinutes,
     )
 
     var lastUpdateCheckAt: Long?
@@ -91,7 +106,11 @@ class Prefs(context: Context) {
         private const val KEY_ASKED_NOTIFY = "notify_asked_permission"
         private const val KEY_ASKED_BATTERY = "notify_asked_battery"
         private const val KEY_THEME = "theme"
+        /** Read only, so an upgrade keeps opening on the view it used last (see [startView]). */
         private const val KEY_LAST_VIEW = "last_view"
+        private const val KEY_START_VIEW = "start_view"
+        private const val KEY_REPEAT = "notify_repeat_min"
+        private const val KEY_LAST_REPEAT = "notify_last_repeat_at"
         private const val KEY_INTERVAL = "sync_interval_min"
         private const val KEY_CLEAN_SYNC = "last_clean_sync"
         private const val KEY_UPDATE_CHECK = "last_update_check"

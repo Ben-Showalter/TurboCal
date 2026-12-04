@@ -43,6 +43,8 @@ class SyncRunner(
             if (feed.isLocal) local.reexpand(feed.id) else if (!syncOne(feed, window)) allOk = false
         }
         if (onlyFeedId == null && allOk && feeds.any { !it.isLocal }) prefs.lastCleanSyncAt = clock()
+        // Completed reminders older than the window are never shown again (round 10).
+        dao.pruneCompletions(window.fromInstant.toEpochMilli() - com.turbocal.core.model.EventTime.KEY_SLACK_MILLIS)
         onChanged()
     }
 

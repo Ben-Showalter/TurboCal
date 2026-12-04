@@ -7,14 +7,14 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [FeedEntity::class, EventEntity::class, LocalEventEntity::class], version = 2, exportSchema = true)
+@Database(entities = [FeedEntity::class, EventEntity::class, LocalEventEntity::class, CompletionEntity::class], version = 3, exportSchema = true)
 abstract class TurboCalDatabase : RoomDatabase() {
     abstract fun dao(): TurboCalDao
 
     companion object {
         fun create(context: Context): TurboCalDatabase =
             Room.databaseBuilder(context, TurboCalDatabase::class.java, "turbocal.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
 
         /**
@@ -34,6 +34,22 @@ abstract class TurboCalDatabase : RoomDatabase() {
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_local_events_feedId` ON `local_events` (`feedId`)")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_local_events_uid` ON `local_events` (`uid`)")
+            }
+        }
+
+        /**
+         * v3 adds completed reminders (owner, round 10). Existing data is untouched.
+         * The SQL must match what Room generates for [CompletionEntity] exactly.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `completions` (`feedId` INTEGER NOT NULL, `uid` TEXT NOT NULL, " +
+                        "`startKey` INTEGER NOT NULL, `completedAt` INTEGER NOT NULL, PRIMARY KEY(`feedId`, `uid`, `startKey`), " +
+                        "FOREIGN KEY(`feedId`) REFERENCES `feeds`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_completions_feedId` ON `completions` (`feedId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_completions_startKey` ON `completions` (`startKey`)")
             }
         }
     }
