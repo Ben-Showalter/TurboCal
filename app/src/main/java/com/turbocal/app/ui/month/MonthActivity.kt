@@ -92,7 +92,8 @@ class MonthActivity : CalendarActivity() {
     /**
      * The selected day's events under the grid, one line each in Day-view
      * order: up to [MAX_LINES], or the first four and "+N more – OK opens the
-     * day". The area is always at least 3 lines tall (day_info_min_height), so
+     * day"; "No events" when empty. No header line (round 11): the grid shows the
+     * day. The area is always at least 3 lines tall (day_info_min_height), so
      * the grid only changes between the 3- and 5-line sizes. Not focusable;
      * focus stays on the grid.
      */
@@ -100,12 +101,12 @@ class MonthActivity : CalendarActivity() {
         val rows = DayBuilder.build(events, selected, zone, formats).filterIsInstance<Row.Event>()
         dayInfo.removeAllViews()
         val lineH = resources.getDimensionPixelSize(R.dimen.day_info_line)
-        dayInfo.addView(infoText(formats.dayInfoHeader(selected, today, rows.size), header = true), ViewGroup.LayoutParams.MATCH_PARENT, lineH)
+        if (rows.isEmpty()) dayInfo.addView(infoText(getString(R.string.month_no_events)), ViewGroup.LayoutParams.MATCH_PARENT, lineH)
         // Owner, round 8: at most 5 event lines; past that 4 events and "+N more".
         val fit = if (rows.size <= MAX_LINES) rows.size else MAX_LINES - 1
         for (r in rows.take(fit)) {
             val v = layoutInflater.inflate(R.layout.row_day_info, dayInfo, false)
-            v.findViewById<View>(R.id.color_bar).setBackgroundColor(calendarColor(r.color))
+            v.findViewById<View>(R.id.color_bar).background = getDrawable(R.drawable.day_info_dot)?.mutate()?.apply { setTint(calendarColor(r.color)) }
             v.findViewById<TextView>(R.id.time).text = r.timeLabel
             v.findViewById<TextView>(R.id.title).apply {
                 text = r.title
@@ -114,17 +115,17 @@ class MonthActivity : CalendarActivity() {
             dayInfo.addView(v)
         }
         val hidden = rows.size - fit
-        if (hidden > 0) dayInfo.addView(infoText(getString(R.string.month_more, hidden), header = false), ViewGroup.LayoutParams.MATCH_PARENT, lineH)
+        if (hidden > 0) dayInfo.addView(infoText(getString(R.string.month_more, hidden)), ViewGroup.LayoutParams.MATCH_PARENT, lineH)
     }
 
-    private fun infoText(text: String, header: Boolean) = TextView(this).apply {
+    private fun infoText(text: String) = TextView(this).apply {
         this.text = text
         isFocusable = false
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         gravity = Gravity.CENTER_VERTICAL
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(if (header) R.dimen.text_label else R.dimen.text_meta))
-        setTextColor(themeColor(if (header) R.attr.tcAccentText else R.attr.tcTextSecondary))
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.text_meta))
+        setTextColor(themeColor(R.attr.tcTextSecondary))
     }
 
     override fun onNewIntent(intent: Intent) {

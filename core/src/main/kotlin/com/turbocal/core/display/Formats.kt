@@ -20,6 +20,8 @@ class Formats(locale: Locale = Locale.getDefault(), use24h: Boolean = false) {
     private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
     private val dateShort = DateTimeFormatter.ofPattern("MMM d", locale)
     private val weekdayLetter = DateTimeFormatter.ofPattern("EEEEE", locale)
+    private val weekdayShort = DateTimeFormatter.ofPattern("EEE", locale)
+    private val locale = locale
 
     fun time(t: LocalTime): String = time.format(t)
 
@@ -42,13 +44,6 @@ class Formats(locale: Locale = Locale.getDefault(), use24h: Boolean = false) {
     fun dayTitle(day: LocalDate, today: LocalDate): String =
         if (day.year == today.year) dayShort.format(day) else dayYear.format(day)
 
-    /** "Wed, Oct 28 · 3 events" above the month view's day list. */
-    fun dayInfoHeader(day: LocalDate, today: LocalDate, count: Int): String = dayTitle(day, today) + " · " + when (count) {
-        0 -> "No events"
-        1 -> "1 event"
-        else -> "$count events"
-    }
-
     fun monthTitle(day: LocalDate): String = monthYear.format(day)
 
     /**
@@ -70,6 +65,10 @@ class Formats(locale: Locale = Locale.getDefault(), use24h: Boolean = false) {
     }
 
     fun weekdayLetter(day: LocalDate): String = weekdayLetter.format(day)
+
+    /** The date column on a list's first row of [day] (round 11): "FRI" over "4". */
+    fun dayMark(day: LocalDate, today: LocalDate) =
+        DayMark(weekdayShort.format(day).removeSuffix(".").uppercase(locale), day.dayOfMonth.toString(), day == today)
 
     /**
      * The short label in a list row for [t] on [day]: "All day", "9:30 AM",
@@ -121,6 +120,17 @@ class Formats(locale: Locale = Locale.getDefault(), use24h: Boolean = false) {
             nowDay.minusDays(1) -> "Synced yesterday ${time(then.toLocalTime())}"
             else -> "Synced ${dateShort.format(then)}"
         }
+    }
+
+    /**
+     * The calendar views' status, on the right of the one-line title bar (round 11):
+     * "Synced 10:42 AM" today, otherwise "Synced Dec 3".
+     */
+    fun syncedShort(at: Long?, now: Long, zone: ZoneId): String {
+        if (at == null) return "Never synced"
+        val then = Instant.ofEpochMilli(at).atZone(zone)
+        val nowDay = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return if (then.toLocalDate() == nowDay) "Synced ${time(then.toLocalTime())}" else "Synced ${dateShort.format(then)}"
     }
 
     /** One status line per feed (AGENTS.md §1 rule 4): the error wins, with the last good sync after it. */

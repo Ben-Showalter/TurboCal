@@ -47,7 +47,8 @@ class ReminderListActivity : FlipBaseActivity() {
         setTitleText(getString(R.string.title_reminders))
         setSoftkeys(getString(R.string.reminder_complete), getString(R.string.key_choose), getString(R.string.key_options))
         list = findViewById(R.id.list)
-        adapter = RowAdapter(layoutInflater, ::calendarColor)
+        adapter = RowAdapter(layoutInflater, ::calendarColor, dateColumn = false)
+        RowAdapter.styleList(list)
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ -> eventAt(position)?.let { ask(it) } }
         dismissOpener(intent)

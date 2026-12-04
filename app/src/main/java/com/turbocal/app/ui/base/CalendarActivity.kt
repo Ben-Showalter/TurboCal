@@ -92,10 +92,8 @@ abstract class CalendarActivity : FlipBaseActivity() {
         return true
     }
 
-    /** The calendar views' lists use the rounded selection box (owner, round 4); Settings keeps the square one. */
-    protected fun useRoundedSelector(list: ListView) {
-        list.selector = getDrawable(R.drawable.list_row_selector_rounded)
-    }
+    /** The calendar views' lists: rounded focus on the event part only (RowAdapter.styleList); Settings keeps the square one. */
+    protected fun useRoundedSelector(list: ListView) = RowAdapter.styleList(list)
 
     /** Call after setContentView: wires the status line. */
     protected fun observeStatus() {
@@ -108,8 +106,10 @@ abstract class CalendarActivity : FlipBaseActivity() {
                         running -> getString(R.string.status_syncing)
                         feeds.isEmpty() && all.isEmpty() -> getString(R.string.status_no_feeds)
                         feeds.isEmpty() -> getString(R.string.status_phone_only)
-                        enabled.any { it.lastError != null } -> getString(R.string.status_error)
-                        else -> formats.synced(enabled.mapNotNull { it.lastSuccessAt }.minOrNull(), System.currentTimeMillis(), zone)
+                        // Round 11: short enough for the right of the one-line title bar.
+                        enabled.any { it.lastError != null } ->
+                            getString(R.string.status_error, enabled.first { it.lastError != null }.lastError)
+                        else -> formats.syncedShort(enabled.mapNotNull { it.lastSuccessAt }.minOrNull(), System.currentTimeMillis(), zone)
                     },
                 )
             }

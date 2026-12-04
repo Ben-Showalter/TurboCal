@@ -31,7 +31,7 @@ class DayActivity : CalendarActivity() {
         setSoftkeys(getString(R.string.key_view), getString(R.string.key_open), getString(R.string.key_options))
         list = findViewById(R.id.list)
         useRoundedSelector(list)
-        adapter = RowAdapter(layoutInflater, ::calendarColor)
+        adapter = RowAdapter(layoutInflater, ::calendarColor, dateColumn = false)
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ ->
             val row = adapter.getItem(position)

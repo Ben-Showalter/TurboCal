@@ -171,8 +171,8 @@ named compatibility quirks below.
 - **All-day events** (`VALUE=DATE`) are dates, not instants. Store them as epoch days.
   **DTEND is exclusive**: a one-day event on the 5th has DTEND the 6th and must appear only on
   the 5th. A missing DTEND means one day.
-- **Timed events crossing midnight** appear on each day they touch. Day headers show
-  "continued" rather than repeating the start time.
+- **Timed events crossing midnight** appear on each day they touch. Later days show
+  "until 2:00 AM" (or "All day") rather than repeating the start time.
 - **Display** everything in `ZoneId.systemDefault()`. Re-read it on every render, and on
   `ACTION_TIMEZONE_CHANGED` re-expand all feeds (instants don't move, but the window does).
 - **DST:** never add hours to wall times or minutes to instants by hand to cross a day. Use
@@ -323,17 +323,28 @@ type a secret.
 Screens:
 - Four interchangeable calendar views, cycled with the View key: **Month** (default on first
   launch) → **Week** → **Day** → **Agenda**.
-  - Month: the grid fills all the height the screen has (the E4810 runs at ~0.75 density, so
-    never size it in fixed dp); a grid of bordered blocks (every edge snapped to whole pixels so
-    no line vanishes at 0.75 density), 16sp day numbers, and one thin full-width line per event
-    (2 dp, 2 dp apart) stacked in each block, "+N" when they don't fit. Under it, the focused day's events, one line each: the
-    list is always room for **3 to 5 event lines** (`day_info_min_height` = header + 3; at most
-    5 filled in, the 5th becoming "+N more – OK opens the day" past that), so the grid only
-    moves between those two sizes (owner, round 8).
-  - Week: 7 days, every day with a header, empty days included; the week starts on the
-    locale's first day. Title "This week" / "Next week" / "Last week", otherwise the dates.
-  - Day: all-day events at the top.
-  - Agenda: days with events, opening on today.
+  - **One-line title bar** on every screen (owner, round 11): title on the left, a short status
+    on the right (`Formats.syncedShort`: "Synced 10:42 AM"; a sync error reads "⚠ No connection").
+    Status texts must fit in half the width (`title_status_max`).
+  - Month (owner's "dots, teal day" look, round 11): the grid fills all the height the screen
+    has (the E4810 runs at ~0.75 density, so never size it in fixed dp). No cell borders: each
+    day is its 16sp number centred over up to 3 dots in its events' calendar colours (every
+    shape snapped to whole pixels so nothing vanishes at 0.75 density). The selected day is a
+    filled teal rounded block (number and dots in `tcOnAccent`); today, unselected, is a bold
+    teal underlined number; out-of-month days are dimmed. Under it, after a 2 dp teal rule, the
+    focused day's events, one line each (dot, time, title; no header line): always room for
+    **3 to 5 event lines** (`day_info_min_height` = 3 lines; at most 5 filled in, the 5th
+    becoming "+N more – OK opens the day" past that), so the grid only moves between those two
+    sizes (owner, round 8). An empty day reads "No events".
+  - Lists use the owner's **"date column"** look (round 11, `row_event.xml`): no header rows; a
+    day's first row carries a `DayMark` ("FRI" over "4", today's number in a teal circle)
+    drawn as a column on the left, a 1 dp rule separates days, and each row is the calendar
+    colour bar, then the title over "time · place" (`Row.Event.detail`).
+  - Week: 7 days, every day with its date, empty days included as a "No events" row; the
+    week starts on the locale's first day. Title "This week" / "Next week" / "Last week",
+    otherwise the dates.
+  - Day: all-day events at the top; no date column (the title names the day).
+  - Agenda: days with events, opening on today. The title is the month of the focused row.
 - **Event detail**: read-only for feeds. Options: **Complete** / **Mark not done** on every event
   (round 10); for phone events also Edit / Delete this one / Delete.
 - **Not done yet** (`ReminderListActivity`, owner round 10): what every reminder notification
@@ -416,8 +427,8 @@ One framework `Activity` per screen, each extending `FlipBaseActivity` (Agenda/D
 `CalendarActivity`). **Logic and every displayed string come from `:core` `display/`**
 (`AgendaBuilder`, `DayBuilder`, `MonthGrid`, `Formats`), which is unit-tested. An Activity only
 collects a repository `Flow`, passes it through a builder, and renders. Lists are `ListView`s:
-the list owns focus, the shared selector is drawn on the selected row, and day headers are
-disabled items, so the D-pad skips them. Empty states are a selectable "No events" row.
+the list owns focus and every row is selectable (round 11: no header rows). Empty states are a
+selectable "No events" row.
 
 ### Key map — the only source of truth (keep the README table identical)
 
@@ -444,10 +455,13 @@ disabled items, so the D-pad skips them. Empty states are a selectable "No event
   Hide the system navigation bar (guide §4) except while a text field has focus.
 - **Focus:** one shared, strong highlight (`focus_highlight`: tinted fill, 2 dp teal outline,
   6 dp teal bar) for list rows (`list_row_selector`) and for buttons and fields
-  (`focus_selector`). The month grid draws a filled teal cell. Every screen sets its starting
+  (`focus_selector`). The month grid draws a filled teal day. Every screen sets its starting
   focus (Agenda: today's first event or its "No events" row; Day: first row; Month: the grid on
-  today). **The four calendar views use rounded selection boxes** (`list_row_selector_rounded`
-  via `CalendarActivity.useRoundedSelector`, and a rounded selected cell in `MonthGridView`);
+  today). **The four calendar views use rounded selection boxes** (`MonthGridView` draws a
+  rounded selected day). In the lists (and "Not done yet") the box covers only the event part,
+  not the date column: `RowAdapter.styleList` makes the ListView's own selector clear and
+  removes its divider, and `row_event.xml`'s `event_part` has the `list_row_selector_rounded`
+  background, lit by `state_selected` (ListView marks the selected row selected);
   Settings, dialogs and editors keep the square shared highlight (owner, round 4). `RowAdapter.submit` keeps the selection on the same row (stable ids) when sync changes
   the data.
 
@@ -544,6 +558,9 @@ published by hand**: there is **no CI release workflow**. Don't add one unless a
 - **Reminders can be completed and repeat until done** (owner, round 10): every event that
   notifies, feeds included (completion is local only), repeats every 15 min by default until
   completed or the end of its day. Opening any reminder opens the "Not done yet" list.
+- **A cleaner small-screen look** (owner, round 11, chosen from rendered mockups): lists use
+  a date column, Month uses dots and a filled teal day, and the title bar is one line. Keys,
+  themes and type sizes are unchanged.
 - **Calendars screen soft keys** (owner, round 6): left = Edit, right = **Add**, instead of the
   guide's right = Options.
 - **One writable calendar, "On this phone"** (owner, round 2). Subscribed feeds stay read-only:

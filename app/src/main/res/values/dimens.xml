@@ -12,8 +12,19 @@
     <!-- Rounded selection boxes in the four calendar views. -->
     <dimen name="focus_corner">6dp</dimen>
     <dimen name="gutter">6dp</dimen>
-    <dimen name="day_info_line">18dp</dimen>
-    <!-- Month view: the list under the grid is a header plus 3 to 5 event lines (owner, round 8):
-         always room for 3, never more than 5; the grid takes the rest. -->
-    <dimen name="day_info_min_height">72dp</dimen>
+    <dimen name="day_info_line">20dp</dimen>
+    <!-- Round 11: one-line title bar; the status on its right never takes more than half. -->
+    <dimen name="title_bar_height">24dp</dimen>
+    <dimen name="title_status_max">160dp</dimen>
+    <!-- Lists: the date column ("FRI" over "4") and today's circle. -->
+    <dimen name="date_column">40dp</dimen>
+    <dimen name="date_circle">26dp</dimen>
+    <!-- Month: the event dots under each day number, and the list's dots. -->
+    <dimen name="month_dot">4dp</dimen>
+    <dimen name="day_info_dot">6dp</dimen>
+    <dimen name="day_info_time">60dp</dimen>
+    <!-- Month view: the list under the grid is 3 to 5 event lines (owner, round 8; no header
+         since round 11): always room for 3, never more than 5; the grid takes the rest.
+         3 × day_info_line + the 2dp rule and 4dp padding. -->
+    <dimen name="day_info_min_height">66dp</dimen>
 </resources>

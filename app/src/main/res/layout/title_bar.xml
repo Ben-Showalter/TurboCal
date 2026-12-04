@@ -1,28 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screen title and a fixed-height one-line status, so the layout never jumps (guide §4). -->
+<!-- One line (round 11): the screen title on the left, a short status on the right
+     ("Synced 10:42 AM"). Fixed height, so the layout never jumps (guide §4). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="@dimen/title_bar_height"
     android:background="?attr/tcSurfaceHeader"
+    android:baselineAligned="true"
     android:focusable="false"
-    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingStart="@dimen/gutter"
     android:paddingEnd="@dimen/gutter">
 
     <TextView
         android:id="@+id/title"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:textColor="?attr/tcTextPrimary"
         android:textSize="@dimen/text_header" />
 
     <TextView
         android:id="@+id/status"
-        android:layout_width="match_parent"
-        android:layout_height="16dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
         android:ellipsize="end"
+        android:gravity="end"
+        android:maxWidth="@dimen/title_status_max"
         android:maxLines="1"
         android:textColor="?attr/tcTextSecondary"
         android:textSize="11sp" />

@@ -28,29 +28,40 @@ class DisplayTest {
         ev(4, "", at("2026-10-26T12:00:00Z", "2026-10-26T13:00:00Z")),
     )
 
-    @Test fun `agenda groups by day, keeps today, puts all-day first, repeats multi-day`() {
+    private fun mark(r: Row) = r.dayMark?.let { "[${it.weekday} ${it.number}${if (it.isToday) "*" else ""}] " } ?: ""
+
+    @Test fun `agenda groups by day with a date mark on each day's first row, keeps today, all-day first`() {
         val rows = AgendaBuilder.build(events, today.minusDays(60), today.plusDays(366), today, zone, fmt)
         val text = rows.map {
-            when (it) {
-                is Row.DayHeader -> "# ${it.label}"
-                is Row.Event -> "${it.timeLabel} ${it.title}"
+            mark(it) + when (it) {
+                is Row.Event -> "${it.title} / ${it.detail}"
                 is Row.Empty -> "- ${it.label}"
             }
         }
         assertEquals(
             listOf(
-                "# Yesterday · Mon, Oct 26", "8:00 AM (No title)",
-                "# Today · Tue, Oct 27", "- No events",
-                "# Tomorrow · Wed, Oct 28", "All day Holiday", "9:30 AM Dentist", "10:00 PM Late show",
-                "# Thu, Oct 29", "All day Holiday", "until 2:00 AM Late show",
+                "[MON 26] (No title) / 8:00 AM",
+                "[TUE 27*] - No events",
+                "[WED 28] Holiday / All day", "Dentist / 9:30 AM", "Late show / 10:00 PM",
+                "[THU 29] Holiday / All day", "Late show / until 2:00 AM",
             ),
             text,
         )
-        assertEquals(3, AgendaBuilder.initialIndex(rows, today)) // today's "No events"
-        assertEquals(5, AgendaBuilder.dayJump(rows, 3, +1))
-        assertEquals(1, AgendaBuilder.dayJump(rows, 3, -1))
-        assertEquals(null, AgendaBuilder.dayJump(rows, 1, -1))
+        assertEquals(1, AgendaBuilder.initialIndex(rows, today)) // today's "No events"
+        assertEquals(2, AgendaBuilder.dayJump(rows, 1, +1))
+        assertEquals(5, AgendaBuilder.dayJump(rows, 3, +1)) // from the middle of a day to the next day's first row
+        assertEquals(2, AgendaBuilder.dayJump(rows, 5, -1))
+        assertEquals(2, AgendaBuilder.dayJump(rows, 6, -1)) // previous day's first row, not its last
+        assertEquals(null, AgendaBuilder.dayJump(rows, 0, -1))
+        assertEquals(null, AgendaBuilder.dayJump(rows, 6, +1))
+        assertEquals(rows.size - 1, AgendaBuilder.initialIndex(rows, LocalDate.of(2027, 1, 1)))
         assertEquals(rows.size, rows.map { it.stableId }.toSet().size)
+    }
+
+    @Test fun `detail line joins time and place`() {
+        val withPlace = DayBuilder.build(listOf(events[0].copy(location = "Main St Dental")), LocalDate.of(2026, 10, 28), zone, fmt)
+        assertEquals("9:30 AM · Main St Dental", (withPlace.single() as Row.Event).detail)
+        assertEquals(null, withPlace.single().dayMark) // the Day view's title names the day
     }
 
     @Test fun `completed events get a check mark and stay in place`() {
@@ -84,15 +95,17 @@ class DisplayTest {
         assertEquals(LocalDate.of(2026, 10, 26), monday)
     }
 
-    @Test fun `week shows all seven days with headers, empty days included`() {
+    @Test fun `week shows all seven days with a date mark each, empty days included`() {
         val start = WeekBuilder.weekStart(today, DayOfWeek.SUNDAY)
         assertEquals(LocalDate.of(2026, 10, 25), start)
         assertEquals(LocalDate.of(2026, 10, 26), WeekBuilder.weekStart(today, DayOfWeek.MONDAY))
         val rows = WeekBuilder.build(events, start, today, zone, fmt)
-        val headers = rows.filterIsInstance<Row.DayHeader>().map { it.date }
-        assertEquals((25..31).map { LocalDate.of(2026, 10, it) }, headers)
+        val marked = rows.filter { it.dayMark != null }.map { it.date }
+        assertEquals((25..31).map { LocalDate.of(2026, 10, it) }, marked)
+        assertEquals(listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"), rows.mapNotNull { it.dayMark?.weekday })
+        assertEquals(listOf(today), rows.filter { it.dayMark?.isToday == true }.map { it.date })
         // Sunday 25th has nothing; the holiday shows on the 28th and 29th.
-        assertTrue(rows[1] is Row.Empty)
+        assertTrue(rows[0] is Row.Empty)
         assertEquals(2, rows.filterIsInstance<Row.Event>().count { it.title == "Holiday" })
         assertEquals("This week", fmt.weekTitle(start, today, start))
         assertEquals("Next week", fmt.weekTitle(start.plusWeeks(1), today, start))
@@ -119,6 +132,9 @@ class DisplayTest {
         assertEquals("Error: No connection · no data yet", fmt.feedStatus(true, null, "No connection", now, zone))
         assertEquals("Off · Never synced", fmt.feedStatus(false, null, null, now, zone))
         assertEquals("Synced yesterday 10:42 AM", fmt.synced(earlier - 86_400_000, now, zone))
+        assertEquals("Synced 10:42 AM", fmt.syncedShort(earlier, now, zone))
+        assertEquals("Synced Oct 26", fmt.syncedShort(earlier - 86_400_000, now, zone))
+        assertEquals("Never synced", fmt.syncedShort(null, now, zone))
         assertEquals("Fri, Jan 1, 2027", fmt.dayHeader(LocalDate.of(2027, 1, 1), today))
     }
 

@@ -49,7 +49,6 @@ class WeekActivity : CalendarActivity() {
             when (val row = adapter.getItem(position)) {
                 is Row.Event -> startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_ID, row.eventId))
                 is Row.Empty -> openView(DayActivity::class.java, row.date)
-                is Row.DayHeader -> Unit
             }
         }
         observeStatus()

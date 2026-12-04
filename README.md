@@ -21,15 +21,19 @@ Four views, switched with the **View** key in this order: **Month → Week → D
 TurboCal opens on **Month**, on today. To open on another view, change it in Settings → App →
 **Open on**.
 
-- **Month:** a grid of blocks. Each event is a full-width stripe in its calendar's colour,
-  stacked inside the day's block, with "+N" when they don't all fit. Under the grid you see
-  the selected day's events, one per line. That area always has room for at least 3 and
-  grows to at most 5; with more than 5 events the last line says "+N more – OK opens the day".
+- **Month:** each day shows its number with up to 3 coloured dots, one per event, in its
+  calendar's colour. The selected day is a filled teal square; today is a bold, underlined
+  number. Under the grid you see the selected day's events, one per line (time and title).
+  That area always has room for at least 3 and grows to at most 5; with more than 5 events
+  the last line says "+N more – OK opens the day".
 - **Week:** titled "This week", "Next week" or "Last week" (otherwise the dates); the seven
-  days of the week (starting on your locale's first weekday), each with a
-  header, including empty days.
+  days of the week (starting on your locale's first weekday), including empty days.
 - **Day:** one day, all-day events first.
-- **Agenda:** every day that has events, opening on today.
+- **Agenda:** every day that has events, opening on today. The title shows the month.
+
+In Week and Agenda the date runs down the left ("FRI" over "4"; today is in a teal circle).
+Each event shows its title, with the time and place underneath. The top line shows the screen
+title and when the calendars last synced.
 
 ## Keys
 

@@ -2,6 +2,8 @@ package com.turbocal.app.ui.agenda
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.AdapterView
 import android.widget.ListView
 import com.turbocal.app.R
 import com.turbocal.app.data.CalendarView
@@ -15,7 +17,7 @@ import com.turbocal.core.ics.ExpansionWindow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** The default screen: every day with events, grouped by day, opening on today (AGENTS.md §8). */
+/** Every day with events, its date down the left, opening on today (AGENTS.md §8). */
 class AgendaActivity : CalendarActivity() {
     private lateinit var list: ListView
     private lateinit var adapter: RowAdapter
@@ -30,7 +32,7 @@ class AgendaActivity : CalendarActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
-        setTitleText(getString(R.string.title_agenda))
+        setTitleText(formats.monthTitle(dateFrom(intent, today)))
         setSoftkeys(getString(R.string.key_view), getString(R.string.key_open), getString(R.string.key_options))
         target = dateFrom(intent, today)
 
@@ -42,8 +44,15 @@ class AgendaActivity : CalendarActivity() {
             when (val row = adapter.getItem(position)) {
                 is Row.Event -> startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_ID, row.eventId))
                 is Row.Empty -> openView(DayActivity::class.java, row.date)
-                is Row.DayHeader -> Unit
             }
+        }
+        // Round 11: the title is the month of the focused row ("December 2026"); the date column
+        // shows the day.
+        list.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                adapter.rows.getOrNull(position)?.let { setTitleText(formats.monthTitle(it.date)) }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         observeStatus()
 

@@ -15,10 +15,9 @@
     <string name="key_add">Add</string>
     <string name="key_show_hide">Show/Hide</string>
 
-    <string name="title_agenda">Agenda</string>
     <string name="title_settings">Settings</string>
     <string name="title_calendars">Calendars</string>
-    <string name="calendars_hint">OK shows or hides a calendar</string>
+    <string name="calendars_hint">OK: show/hide</string>
     <string name="calendars_empty">No calendars yet - press Add</string>
     <string name="calendars_add_link">Type a calendar link</string>
     <string name="calendar_hidden">Hidden</string>
@@ -38,9 +37,9 @@
     <string name="menu_keys">Key help</string>
 
     <string name="status_syncing">Syncing…</string>
-    <string name="status_no_feeds">No calendars - press * to add one</string>
+    <string name="status_no_feeds">No calendars - * to add</string>
     <string name="status_phone_only">Phone calendar only</string>
-    <string name="status_error">Sync problem - see Settings</string>
+    <string name="status_error">⚠ %1$s</string>
     <string name="toast_sync_started">Syncing…</string>
     <string name="toast_offline">No connection - will sync when online</string>
     <string name="toast_no_links">No calendar links to sync - add one in Settings (*)</string>
@@ -134,6 +133,7 @@
     <string name="local_import_failed">Couldn\'t read that .ics file.</string>
     <string name="local_export_done">Saved %1$d events to Android/data/com.turbocal.app/files/turbocal_local.ics. Copy it off the phone with adb pull (see the README).</string>
     <string name="local_export_failed">Couldn\'t save the file.</string>
+    <string name="month_no_events">No events</string>
     <string name="month_more">+%1$d more – OK opens the day</string>
 
     <string name="title_new_event">New event</string>
@@ -195,7 +195,7 @@
     <!-- Scan QR code (AGENTS.md §7) -->
     <string name="calendars_scan">Scan QR code</string>
     <string name="title_scan">Scan QR code</string>
-    <string name="scan_hint">Point at the code on your computer</string>
+    <string name="scan_hint">Point at the code</string>
     <string name="scan_key_light">Light</string>
     <string name="scan_no_camera">This phone has no camera. Import a feeds file or type the link instead.</string>
     <string name="scan_camera_failed">The camera isn\'t available. Close other camera apps and try again.</string>

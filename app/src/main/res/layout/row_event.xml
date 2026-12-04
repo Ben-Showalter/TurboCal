@@ -1,54 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Calendar colour bar, then time over title (one line each, ellipsized), then location. -->
+<!-- Agenda/Week/Day/"Not done yet" row (round 11, owner's option C "Date column"):
+     the date on a day's first row, the calendar colour bar, then title over "time · place".
+     The focus box is drawn on the event part only: ListView marks the selected row selected,
+     which reaches event_part's state_selected background (the list's own selector is clear). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/row_min_height"
-    android:orientation="horizontal">
+    android:orientation="vertical">
 
+    <!-- Between days only: drawn above a row that starts a day (not the list's first). -->
     <View
-        android:id="@+id/color_bar"
-        android:layout_width="@dimen/color_bar"
-        android:layout_height="match_parent"
-        android:layout_marginStart="8dp" />
+        android:id="@+id/day_rule"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/tcDivider" />
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/gutter"
-        android:paddingTop="3dp"
-        android:paddingEnd="@dimen/gutter"
-        android:paddingBottom="3dp">
+        android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/time"
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:id="@+id/day_col"
+            android:layout_width="@dimen/date_column"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/tcTextSecondary"
-            android:textSize="@dimen/text_meta" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="3dp">
 
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/tcTextPrimary"
-            android:textSize="@dimen/text_body" />
+            <TextView
+                android:id="@+id/weekday"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="?attr/tcTextSecondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/subtitle"
-            android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/day_number"
+                android:layout_width="@dimen/date_circle"
+                android:layout_height="@dimen/date_circle"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="?attr/tcTextPrimary"
+                android:textSize="18sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/event_part"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/tcTextSecondary"
-            android:textSize="@dimen/text_meta"
-            android:visibility="gone" />
+            android:layout_marginTop="1dp"
+            android:layout_marginEnd="3dp"
+            android:layout_marginBottom="1dp"
+            android:layout_weight="1"
+            android:background="@drawable/list_row_selector_rounded"
+            android:minHeight="@dimen/row_min_height"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/color_bar"
+                android:layout_width="@dimen/color_bar"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/focus_bar" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/gutter"
+                android:paddingTop="2dp"
+                android:paddingEnd="@dimen/gutter"
+                android:paddingBottom="2dp">
+
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/tcTextPrimary"
+                    android:textSize="@dimen/text_body" />
+
+                <TextView
+                    android:id="@+id/detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/tcTextSecondary"
+                    android:textSize="@dimen/text_meta" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>
