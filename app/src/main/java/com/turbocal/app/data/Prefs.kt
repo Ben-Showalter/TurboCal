@@ -24,7 +24,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString(KEY_THEME, v.name).apply()
 
     /**
-     * The view the app opens on (Options > View > Default view; owner, round 10, replacing "the last
+     * The view the app opens on (Options > View > Set default view…; owner, round 10, replacing "the last
      * view used"). Until it is set, the last view saved by earlier versions, then Month.
      */
     /** Advanced > Soft keys (owner, round 12): Options on the left, Back on the right. */

@@ -119,7 +119,7 @@ app/                       Android: storage, background work, screens
   notify/                  ReminderScheduler (one exact alarm), ReminderReceiver, BootReceiver, ReminderNotifier,
                            CoverScreenNotifier (Kyocera outer display, ported from MatChat)
   feeds/                   FeedFileImporter (finds turbocal_feeds.json)
-  ui/LaunchActivity        launcher trampoline: opens the view chosen in Options > View > Default view
+  ui/LaunchActivity        launcher trampoline: opens the view chosen in Options > View > Set default view…
   ui/base/                 FlipBaseActivity (keys, theme), KeyMap, SystemBars, CalendarActivity, RowAdapter
   ui/scan/                 ScanQrActivity (camera preview → QR text)
   ui/reminders/            ReminderListActivity ("Not done yet": what every reminder opens)
@@ -365,20 +365,25 @@ Screens:
   (`KeypadPicker`, logic in core `input/KeypadEntry`, unit-tested): type the numbers (fields
   advance by themselves; on AM/PM, 2 = AM and 7 = PM), ‹ › move between fields, ˄˅ change one,
   OK sets, Clear deletes a digit or cancels. Left/right on the row still nudge it.
-- **Options** (`OptionsActivity`, owner round 12): the Options key (and `*`) on any calendar
-  view opens **one full-screen list**, in sections with non-selectable headers:
-  1. **View**: View ▼ (switch now), **Default view** ▼ (what the launcher opens).
-  2. **Calendars**: one row per calendar (colour bar, name, status). An **eye** icon shows it
+- **Options** (`OptionsActivity`, owner rounds 12 and 13): the Options key (and `*`) on any
+  calendar view opens **one full-screen list** (sections have non-selectable headers):
+  1. **View** ▼ (first row): a drop-down of Month / Week / Day / Agenda (switch now), then
+     **"Set default view…"**, which opens a second drop-down of the view the launcher opens
+     (round 13). The row adds "· opens on Week" only when the default differs.
+  2. **Calendars** (always expanded): one row per calendar (colour bar, name, status). An **eye** icon shows it
      is shown, a **crossed-out eye** that it is hidden (vector drawables `ic_eye`/`ic_eye_off`,
      never the word "Hidden"). OK shows/hides it; the Options key on that row opens Edit /
      Sync or Export / Delete (`CalendarActionsActivity.calendarMenu`). Last row
      **"+ Add calendar…"**: Scan QR code, import feeds file, type a link, import .ics.
-  3. **Notifications**: Reminders, Remind me, All-day reminder time (keypad picker), Repeat if
-     not done, Outer display, Send a test.
-  4. **Sync**: Sync every.
-  5. **App**: Theme.
-  6. **Advanced**: Run in background (keeps reminders on time), **Soft keys** (swap), Software
-     update, Key help.
+  3. **Settings**: one row per category, each opening **its own page** (round 13: the same
+     activity with `EXTRA_PAGE`, `OptionsActivity.Page`; Back returns), with a one-line
+     summary under it:
+     - **Notifications ›**: Event notifications, Notify, All-day events at (keypad picker),
+       Repeat if not done, Outer display, Send a test.
+     - **Sync ›**: Sync every.
+     - **App ›**: Theme.
+     - **Advanced ›**: Run in background (keeps reminders on time), **Soft keys** (swap),
+       Software update, Key help. Its summary shows "Update available: vX" when there is one.
 
   **Every setting is a drop-down** (owner): the row reads its value with "▼", and OK opens
   `AlertDialog.setSingleChoiceItems` with the current value checked; nothing changes on a
@@ -438,7 +443,7 @@ Navigation rules (owner decisions, §11):
   Views open each other with `CalendarActivity.openView` (`FLAG_ACTIVITY_REORDER_TO_FRONT`, the
   date arrives in `onNewIntent`), so there is at most one of each and Back walks back through
   them; Back on the first view leaves the app.
-- `LaunchActivity` opens `Prefs.startView` (Options > View > **Default view**: Month/Week/Day/
+- `LaunchActivity` opens `Prefs.startView` (Options > View > **Set default view…**: Month/Week/Day/
   Agenda, default Month; owner rounds 10 and 12) on today. Detail, Options and editors go back
   normally.
 
@@ -579,9 +584,11 @@ published by hand**: there is **no CI release workflow**. Don't add one unless a
   on the owner's instruction, and update §8 and the README together.
 - **Calendars and settings are one categorized Options list with drop-downs** (owner, round
   12), replacing the separate Calendars and Settings screens and round 6's Calendars-screen
-  soft keys (Edit/Add).
+  soft keys (Edit/Add). Round 13 (owner): the setting categories collapse into sub-pages
+  (Notifications ›, Sync ›, App ›, Advanced ›), and Default view is "Set default view…" at the
+  bottom of the View drop-down.
 - **Back goes back, End goes home** (owner, round 6, replacing round 2's "Back exits from every
-  calendar view"). The launcher opens the view set in Options > View > Default view (rounds 10 and 12).
+  calendar view"). The launcher opens the view set in Options > View > Set default view… (rounds 10, 12 and 13).
 - **Reminders can be completed and repeat until done** (owner, round 10): every event that
   notifies, feeds included (completion is local only), repeats every 15 min by default until
   completed or the end of its day. Opening any reminder opens the "Not done yet" list.

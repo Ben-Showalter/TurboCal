@@ -18,8 +18,8 @@ and AI agents: read [AGENTS.md](AGENTS.md) first.
 ## Views
 
 Four views: **Month → Week → Day → Agenda**. Press `#` for the next one, or pick one in
-Options → **View**. TurboCal opens on **Month**, on today. To open on another view, change
-Options → **Default view**.
+Options → **View**. TurboCal opens on **Month**, on today. To open on another view, press
+Options → **View** → **Set default view…**.
 
 - **Month:** each day shows its number with up to 3 coloured dots, one per event, in its
   calendar's colour. The selected day is a filled teal square; today is a bold, underlined
@@ -100,21 +100,22 @@ Sound and vibration follow the phone's settings for TurboCal's "Event starts" no
 
 ## Options
 
-The right soft key (or `*`) in any view opens **one list** with everything, in sections.
-Every setting shows its value with ▼; **OK opens a list to choose from**, so nothing changes
-by accident.
+The right soft key (or `*`) in any view opens the Options list. Every setting shows its value
+with ▼; **OK opens a list to choose from**, so nothing changes by accident.
 
-- **View:** View (switch now), Default view (the view TurboCal opens on).
+- **View:** Month, Week, Day or Agenda (switch now). The last choice, **Set default view…**,
+  picks the view TurboCal opens on.
 - **Calendars:** every calendar with its status. An **eye** means it is shown, a
   **crossed-out eye** that it is hidden. **OK** shows or hides it (hidden calendars keep
   syncing, so showing one again is instant). **Options** on a calendar: Edit (rename or
   recolour), Sync now (or Export, for the phone calendar), Delete. The last row,
   **+ Add calendar…**, scans a QR code, imports feeds from a file, takes a typed link, or
   imports an .ics file into the phone calendar.
-- **Notifications:** see above.
-- **Sync:** how often to sync in the background. `0` syncs now from any view.
-- **App:** Theme (Light or Dark; Light is the default).
-- **Advanced:**
+- **Settings:** each category is one row that opens its own page (Back returns):
+- **Notifications ›:** see above.
+- **Sync ›:** how often to sync in the background. `0` syncs now from any view.
+- **App ›:** Theme (Light or Dark; Light is the default).
+- **Advanced ›:**
   - **Run in background** lets reminders and sync run without the battery saver delaying
     them. TurboCal asks once on first start; if the phone shows a list instead, find
     TurboCal, press OK, choose **Don't optimize**, then press Back.

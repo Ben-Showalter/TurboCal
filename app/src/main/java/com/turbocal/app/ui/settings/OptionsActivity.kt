@@ -38,13 +38,13 @@ import java.time.ZoneId
 import java.util.Locale
 
 /**
- * Options (owner, round 12): the one list the Options key opens from every calendar view
- * (and `*`), in sections:
- *  - View: switch view now, and the default view the app opens on;
+ * Options (owner, rounds 12 and 13): the list the Options key opens from every calendar view
+ * (and `*`). The main page has:
+ *  - View: a drop-down of the four views, with "Set default view…" at the bottom;
  *  - Calendars: each with an eye (OK shows or hides it; the Options key opens its own menu),
  *    then "+ Add calendar…";
- *  - Notifications, Sync, App;
- *  - Advanced: run in background, soft keys, software update, key help.
+ *  - Settings: Notifications ›, Sync ›, App ›, Advanced ›, each opening its own page
+ *    ([Page], the same activity with [EXTRA_PAGE]).
  * Every setting opens a drop-down (a single-choice dialog) instead of changing on OK.
  * Section headers are disabled rows, so the D-pad skips them.
  */
@@ -64,6 +64,11 @@ class OptionsActivity : CalendarActionsActivity() {
         }
     }
 
+    /** Which page this is (round 13): the main list, or one settings category. */
+    enum class Page { MAIN, NOTIFICATIONS, SYNC, APP, ADVANCED }
+
+    private val page: Page get() = Page.values().firstOrNull { it.name == intent.getStringExtra(EXTRA_PAGE) } ?: Page.MAIN
+
     private lateinit var list: ListView
     private val adapter = Adapter()
     private var feeds: List<FeedEntity> = emptyList()
@@ -78,7 +83,7 @@ class OptionsActivity : CalendarActionsActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
-        setTitleText(getString(R.string.title_options))
+        setTitleText(pageTitle(page))
         setSoftkeys(getString(R.string.key_select), "")
         list = findViewById(R.id.list)
         list.adapter = adapter
@@ -137,18 +142,54 @@ class OptionsActivity : CalendarActionsActivity() {
 
     // --- The list ---
 
-    private fun items(): List<Item> {
+    private fun pageTitle(p: Page): String = getString(
+        when (p) {
+            Page.MAIN -> R.string.title_options
+            Page.NOTIFICATIONS -> R.string.settings_header_notifications
+            Page.SYNC -> R.string.settings_header_sync
+            Page.APP -> R.string.settings_header_app
+            Page.ADVANCED -> R.string.options_header_advanced
+        },
+    )
+
+    private fun items(): List<Item> = when (page) {
+        Page.MAIN -> mainItems()
+        Page.NOTIFICATIONS -> notificationItems()
+        Page.SYNC -> listOf(Item.Choice("interval", getString(R.string.settings_interval), Prefs.intervalLabel(graph.prefs.syncIntervalMinutes), 31))
+        Page.APP -> listOf(Item.Choice("theme", getString(R.string.settings_theme), graph.prefs.theme.label, 41))
+        Page.ADVANCED -> advancedItems()
+    }
+
+    private fun mainItems(): List<Item> {
         val p = graph.prefs
         val out = ArrayList<Item>()
-        out += Item.Header(getString(R.string.options_header_view), 1)
-        out += Item.Choice("view", getString(R.string.options_view), (openedFrom ?: p.startView).label, 2)
-        out += Item.Choice("start_view", getString(R.string.options_default_view), p.startView.label, 3)
+        val current = openedFrom ?: p.startView
+        // "opens on Week" only when the default differs from the view shown now.
+        val viewValue = if (p.startView == current) current.label
+        else current.label + " · " + getString(R.string.options_opens_on, p.startView.label)
+        out += Item.Choice("view", getString(R.string.options_view), viewValue, 2)
 
         out += Item.Header(getString(R.string.settings_header_calendars), 10)
         feeds.forEach { out += Item.Calendar(it, calendarStatus(it)) }
         out += Item.Action("add", getString(R.string.calendars_add_row), "", 11)
 
-        out += Item.Header(getString(R.string.settings_header_notifications), 20)
+        out += Item.Header(getString(R.string.options_header_settings), 20)
+        val notify = if (p.notifyEnabled) getString(R.string.on) + " · " + leadLabel(p.notifyLeadMinutes) else getString(R.string.off)
+        out += pageRow(Page.NOTIFICATIONS, notify, 21)
+        out += pageRow(Page.SYNC, if (p.syncIntervalMinutes > 0) getString(R.string.options_sync_summary, Prefs.intervalLabel(p.syncIntervalMinutes)) else Prefs.intervalLabel(0), 22)
+        out += pageRow(Page.APP, getString(R.string.options_theme_summary, p.theme.label), 23)
+        val advanced = (updateStatus as? UpdateStatus.Available)?.let { getString(R.string.update_badge, it.info.tag) }
+            ?: getString(R.string.options_advanced_summary)
+        out += pageRow(Page.ADVANCED, advanced, 24)
+        return out
+    }
+
+    private fun pageRow(target: Page, summary: String, id: Long) =
+        Item.Action("page_" + target.name, getString(R.string.options_open_page, pageTitle(target)), summary, id)
+
+    private fun notificationItems(): List<Item> {
+        val p = graph.prefs
+        val out = ArrayList<Item>()
         out += Item.Choice("notify_on", getString(R.string.notify_enabled), onOff(p.notifyEnabled), 21)
         if (p.notifyEnabled) {
             out += Item.Choice("notify_lead", getString(R.string.notify_lead), leadLabel(p.notifyLeadMinutes), 22)
@@ -157,14 +198,12 @@ class OptionsActivity : CalendarActionsActivity() {
             out += Item.Choice("notify_cover", getString(R.string.notify_cover), onOff(p.coverCards), 25)
             out += Item.Action("notify_test", getString(R.string.notify_test), "", 26)
         }
+        return out
+    }
 
-        out += Item.Header(getString(R.string.settings_header_sync), 30)
-        out += Item.Choice("interval", getString(R.string.settings_interval), Prefs.intervalLabel(p.syncIntervalMinutes), 31)
-
-        out += Item.Header(getString(R.string.settings_header_app), 40)
-        out += Item.Choice("theme", getString(R.string.settings_theme), p.theme.label, 41)
-
-        out += Item.Header(getString(R.string.options_header_advanced), 50)
+    private fun advancedItems(): List<Item> {
+        val p = graph.prefs
+        val out = ArrayList<Item>()
         out += Item.Action(
             "background", getString(R.string.background_row),
             getString(if (BackgroundAccess.isExempt(this)) R.string.background_allowed else R.string.background_not_allowed) +
@@ -210,14 +249,15 @@ class OptionsActivity : CalendarActionsActivity() {
                 "background" -> BackgroundAccess.request(this)
                 "update" -> startActivity(Intent(this, UpdateActivity::class.java))
                 "keys" -> AlertDialog.Builder(this).setMessage(R.string.keys_help).setPositiveButton(android.R.string.ok, null).show()
+                else -> if (item.key.startsWith("page_")) openPage(Page.valueOf(item.key.removePrefix("page_")))
             }
             is Item.Choice -> when (item.key) {
-                "view" -> choose(item.title, CalendarView.values().map { it.label }, (openedFrom ?: p.startView).ordinal) {
-                    switchView(CalendarView.values()[it])
-                }
-                "start_view" -> choose(item.title, CalendarView.values().map { it.label }, p.startView.ordinal) {
-                    p.startView = CalendarView.values()[it]
-                    render()
+                // The four views, then "Set default view…" (owner, round 13).
+                "view" -> {
+                    val views = CalendarView.values()
+                    choose(item.title, views.map { it.label } + getString(R.string.options_set_default), (openedFrom ?: p.startView).ordinal) {
+                        if (it < views.size) switchView(views[it]) else chooseDefaultView()
+                    }
                 }
                 "notify_on" -> chooseOnOff(item.title, p.notifyEnabled) {
                     p.notifyEnabled = it
@@ -261,6 +301,20 @@ class OptionsActivity : CalendarActionsActivity() {
     private fun toggle(feed: FeedEntity) {
         scope.launch { graph.repository.setEnabled(feed.id, !feed.enabled) }
         toast(if (feed.enabled) R.string.toast_hidden else R.string.toast_shown)
+    }
+
+    /** "Set default view…": the view the app opens on. */
+    private fun chooseDefaultView() {
+        val p = graph.prefs
+        choose(getString(R.string.options_default_view), CalendarView.values().map { it.label }, p.startView.ordinal) {
+            p.startView = CalendarView.values()[it]
+            render()
+        }
+    }
+
+    /** A settings category's own page; Back returns here. */
+    private fun openPage(target: Page) {
+        startActivity(Intent(this, OptionsActivity::class.java).putExtras(intent).putExtra(EXTRA_PAGE, target.name))
     }
 
     /** View: the chosen view on the date the list was opened from. */
@@ -371,5 +425,8 @@ class OptionsActivity : CalendarActionsActivity() {
     companion object {
         /** The calendar view that opened Options (CalendarView name). */
         const val EXTRA_VIEW = "view"
+
+        /** Which [Page] to show (round 13); missing means the main list. */
+        const val EXTRA_PAGE = "page"
     }
 }
