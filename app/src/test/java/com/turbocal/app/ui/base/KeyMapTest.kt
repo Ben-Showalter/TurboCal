@@ -9,12 +9,21 @@ import org.junit.Test
 
 /** The README key map and AGENTS.md §8 must match this. */
 class KeyMapTest {
-    @Test fun `soft keys follow the guide and 7 and 9 alias them`() {
-        assertEquals(Key.PRIMARY, KeyMap.map(KeyEvent.KEYCODE_SOFT_LEFT))
-        assertEquals(Key.PRIMARY, KeyMap.map(KeyEvent.KEYCODE_7))
+    @Test fun `one Options key on the right, the left soft key does nothing, 7 and 9 alias them`() {
+        assertEquals(Key.NONE, KeyMap.map(KeyEvent.KEYCODE_SOFT_LEFT))
+        assertEquals(Key.NONE, KeyMap.map(KeyEvent.KEYCODE_7))
         assertEquals(Key.OPTIONS, KeyMap.map(KeyEvent.KEYCODE_SOFT_RIGHT))
         assertEquals(Key.OPTIONS, KeyMap.map(KeyEvent.KEYCODE_MENU))
         assertEquals(Key.OPTIONS, KeyMap.map(KeyEvent.KEYCODE_9))
+    }
+
+    @Test fun `swapped soft keys put Options on the left and Back on the right`() {
+        assertEquals(Key.OPTIONS, KeyMap.map(KeyEvent.KEYCODE_SOFT_LEFT, swapped = true))
+        assertEquals(Key.OPTIONS, KeyMap.map(KeyEvent.KEYCODE_7, swapped = true))
+        assertEquals(Key.BACK, KeyMap.map(KeyEvent.KEYCODE_SOFT_RIGHT, swapped = true))
+        assertEquals(Key.BACK, KeyMap.map(KeyEvent.KEYCODE_9, swapped = true))
+        assertEquals(Key.OPTIONS, KeyMap.map(KeyEvent.KEYCODE_MENU, swapped = true)) // MENU is Options either way
+        assertNull(KeyMap.map(KeyEvent.KEYCODE_BACK, swapped = true)) // the BACK key is never remapped (guide)
     }
 
     @Test fun `number shortcuts`() {
@@ -24,8 +33,7 @@ class KeyMapTest {
         assertEquals(Key.SYNC, KeyMap.map(KeyEvent.KEYCODE_0))
         assertEquals(Key.SETTINGS, KeyMap.map(KeyEvent.KEYCODE_STAR))
         assertEquals(Key.SETTINGS, KeyMap.map(KeyEvent.KEYCODE_NUMPAD_MULTIPLY))
-        assertNull(KeyMap.map(KeyEvent.KEYCODE_POUND))
-        assertTrue(KeyMap.isKnownUnmapped(KeyEvent.KEYCODE_POUND)) // no "KEY" toast
+        assertEquals(Key.VIEW, KeyMap.map(KeyEvent.KEYCODE_POUND)) // #: next view (round 12)
     }
 
     @Test fun `OK, Back and vertical D-pad stay with the system and focused view`() {

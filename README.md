@@ -17,9 +17,9 @@ and AI agents: read [AGENTS.md](AGENTS.md) first.
 
 ## Views
 
-Four views, switched with the **View** key in this order: **Month → Week → Day → Agenda**.
-TurboCal opens on **Month**, on today. To open on another view, change it in Settings → App →
-**Open on**.
+Four views: **Month → Week → Day → Agenda**. Press `#` for the next one, or pick one in
+Options → **View**. TurboCal opens on **Month**, on today. To open on another view, change
+Options → **Default view**.
 
 - **Month:** each day shows its number with up to 3 coloured dots, one per event, in its
   calendar's colour. The selected day is a filled teal square; today is a bold, underlined
@@ -28,7 +28,8 @@ TurboCal opens on **Month**, on today. To open on another view, change it in Set
   the last line says "+N more – OK opens the day".
 - **Week:** titled "This week", "Next week" or "Last week" (otherwise the dates); the seven
   days of the week (starting on your locale's first weekday), including empty days.
-- **Day:** one day, all-day events first.
+- **Day:** one day. The top row is **+ Add event** (OK adds an event on that day); then
+  all-day events, then the rest.
 - **Agenda:** every day that has events, opening on today. The title shows the month.
 
 In Week and Agenda the date runs down the left ("FRI" over "4"; today is in a teal circle).
@@ -39,20 +40,24 @@ title and when the calendars last synced.
 
 | Key | Does |
 |---|---|
-| **Left soft key** (or `7`) | **View**: Month → Week → Day → Agenda → Month |
-| **Right soft key** (or `9`, or MENU) | **Options**: New event, Calendars, Sync now, Go to today, Settings |
+| **Right soft key** (or `9`, or MENU) | **Options**: in a view, opens the Options list (calendars and settings); elsewhere, that screen's menu |
+| **Left soft key** (or `7`) | Nothing (see *Swap the soft keys* below) |
+| `#` | Next view: Month → Week → Day → Agenda → Month |
 | OK | Open the selected event or day |
 | D-pad up/down | Move |
 | D-pad left/right | Previous/next day (in Month it wraps to the next or previous week) |
 | `1` / `3` | Previous / next month (Month), week (Week) or day (Day, Agenda) |
 | `5` | Jump to today |
 | `0` | Sync now |
-| `*` | Settings |
+| `*` | The Options list |
 | Back / Clear | Back to the previous screen, including the previous view |
 | End | Go to the phone's home screen |
 
-In Settings the left soft key is **Sync** and the right one shows this key list. In a text
-field the keys type, and Clear deletes a character.
+In a text field the keys type, and Clear deletes a character.
+
+**Swap the soft keys:** Options → Advanced → **Soft keys** → "Options on the left, Back on the
+right". Then the left soft key (or `7`) is Options and the right soft key (or `9`) is Back.
+MENU is always Options.
 
 ## Notifications
 
@@ -72,15 +77,15 @@ Opening any TurboCal notification opens **Not done yet**: every event that has r
 today and isn't done, e.g. "Dentist · past 2 hr". Opening it also clears the notification.
 
 - Press **OK** on an event, then choose **Complete**, or **Leave it** to be reminded again.
-- The left soft key (**Complete**) completes the selected event at once. Options has
-  **Complete all**, **Open event** and **Open day**.
+- Options has **Complete** (the selected event), **Complete all**, **Open event** and
+  **Open day**.
 - If you leave an event, TurboCal reminds you again **every 15 minutes** ("Dentist · past 2 hr")
   until you complete it or the day ends. All the events still open come in one notification.
 - Completed events show a **✓** in grey in the Day, Week and Agenda views and under the month
   grid. To undo, open the event, press Options, then **Mark not done**.
 - Completing is saved only on the phone. Nothing is sent to Google or Outlook.
 
-Settings → **Notifications**:
+Options → **Notifications** (OK on a row opens a list to choose from):
 
 | Row | Does |
 |---|---|
@@ -89,35 +94,37 @@ Settings → **Notifications**:
 | All-day events at | Opens the time picker |
 | Repeat if not done | Off, or every 5 / 10 / 15 / 30 / 60 min (15 by default), until the event is completed or the day ends |
 | Outer display | On / Off |
-| Run in background | Lets reminders and sync run without the battery saver delaying them. TurboCal asks once on first start; if the phone shows a list instead, find TurboCal, press OK, choose **Don't optimize**, then press Back |
 | Send a test notification | Checks sound, vibration, light and the outer display now |
 
 Sound and vibration follow the phone's settings for TurboCal's "Event starts" notifications.
 
-## Calendars
+## Options
 
-Options → **Calendars** (or Settings → Calendars) lists every calendar with its status:
+The right soft key (or `*`) in any view opens **one list** with everything, in sections.
+Every setting shows its value with ▼; **OK opens a list to choose from**, so nothing changes
+by accident.
 
-- **OK** shows or hides the selected calendar. Hidden calendars keep syncing, so showing one
-  again is instant.
-- **Left soft key – Edit:** rename or recolour, sync now (or export, for the phone calendar),
-  delete.
-- **Right soft key – Add:** scan a QR code, import feeds from a file, type a calendar link, or
-  import an .ics file into the phone calendar.
-
-## Settings
-
-`*` opens a menu:
-
-- **Sync:** Sync now, and how often to sync in the background.
+- **View:** View (switch now), Default view (the view TurboCal opens on).
+- **Calendars:** every calendar with its status. An **eye** means it is shown, a
+  **crossed-out eye** that it is hidden. **OK** shows or hides it (hidden calendars keep
+  syncing, so showing one again is instant). **Options** on a calendar: Edit (rename or
+  recolour), Sync now (or Export, for the phone calendar), Delete. The last row,
+  **+ Add calendar…**, scans a QR code, imports feeds from a file, takes a typed link, or
+  imports an .ics file into the phone calendar.
 - **Notifications:** see above.
-- **Calendars:** opens the Calendars screen.
-- **App:** Theme (Light or Dark, OK to switch; Light is the default), Open on (the view TurboCal
-  opens on: Month, Week, Day or Agenda; OK to switch), Software update, Key help.
+- **Sync:** how often to sync in the background. `0` syncs now from any view.
+- **App:** Theme (Light or Dark; Light is the default).
+- **Advanced:**
+  - **Run in background** lets reminders and sync run without the battery saver delaying
+    them. TurboCal asks once on first start; if the phone shows a list instead, find
+    TurboCal, press OK, choose **Don't optimize**, then press Back.
+  - **Soft keys:** swap Options to the left with Back on the right.
+  - **Software update**, **Key help**.
 
 ## The "On this phone" calendar
 
-Options → **New event** adds an event on the selected day. Every field works with the keypad:
+In Day view, **+ Add event** (the top row) adds an event on that day. From Month, Week or
+Agenda, press OK on a day to open it first. Every field works with the keypad:
 
 | Row | Keys |
 |---|---|
@@ -133,12 +140,12 @@ between fields, up/down change one, OK sets it, and Clear deletes a digit or clo
 Moving the start moves the end with it. Press **Save**: there's one right under the title and
 one at the bottom. D-pad down always moves out of a text field, so both are reachable.
 
-Open a phone event to change it: the left soft key is **Edit**. Options gives **Delete this
+Open a phone event to change it: Options gives **Edit**, **Delete this
 one** (for repeating events) or **Delete**. Editing a repeating event changes every repeat.
 Times follow the phone's clock, so 9:00 stays 9:00 if you change time zone.
 
 **Back it up:** phone events live only in TurboCal. Uninstalling it (for example, to switch
-from a debug build to a release build) deletes them. Before that, use Calendars → select "On this phone" → **Edit** →
+from a debug build to a release build) deletes them. Before that, in Options → Calendars select "On this phone", press Options →
 **Export phone calendar**, then:
 
 ```bash
@@ -147,7 +154,7 @@ adb pull /sdcard/Android/data/com.turbocal.app/files/turbocal_local.ics
 adb push turbocal_local.ics /sdcard/Android/data/com.turbocal.app/files/turbocal_local.ics
 ```
 
-Then Calendars → **Add** → **Import .ics into phone calendar**. This works with any `.ics`
+Then Options → **+ Add calendar…** → **Import .ics into phone calendar**. This works with any `.ics`
 file named `turbocal_local.ics` (also from `Download/`). Changed single occurrences in an
 imported file are skipped and counted.
 
@@ -184,7 +191,7 @@ file works too.
    It works offline: it sends nothing and saves nothing.
 2. Type a name and paste the link for each calendar (**+ Add calendar** for more rows), then
    press **Make QR codes**. Several calendars fit in one code; a long list makes a few codes.
-3. On the phone: Options → **Calendars** → **Add** → **Scan QR code**. The first time, choose
+3. On the phone: Options → **+ Add calendar…** → **Scan QR code**. The first time, choose
    **Allow** for the camera.
 4. Point the camera at the code on the computer screen, about a hand's width away, until the
    phone buzzes. It says "Imported N…". If there is another code, press OK on **Scan next code**.
@@ -236,26 +243,26 @@ adb push turbocal_feeds.json /sdcard/Android/data/com.turbocal.app/files/turboca
 adb push turbocal_feeds.json /sdcard/Download/turbocal_feeds.json
 ```
 
-On the phone: Options → **Calendars** → **Add** → **Import feeds from file**. If it asks for storage access,
+On the phone: Options → **+ Add calendar…** → **Import feeds from file**. If it asks for storage access,
 move to **Allow** and press OK. When it says "Imported N…", leave the focus on **Delete** and
 press OK to remove the file: it contains your private links. `turbocal_feeds*.json` is in
 `.gitignore`; never commit it.
 
 ### Type a link
 
-Calendars → **Add** → **Type a calendar link**. Type the name and link with the phone's keyboard.
+Options → **+ Add calendar…** → **Type a calendar link**. Type the name and link with the phone's keyboard.
 Move down to the **Color** row and use left/right to change it. **Enabled** toggles with OK.
 Then move to **Save** and press OK.
 
 ## Sync
 
-- Background sync every 30 minutes by default (Settings → Sync → *Sync every*: 15 min to 6 h,
+- Background sync every 30 minutes by default (Options → Sync → *Sync every*: 15 min to 6 h,
   or manual only). It only runs with a connection, and it sends `ETag`/`If-Modified-Since` so unchanged
   feeds aren't downloaded again.
 - `0` syncs now. Right after a clean sync it answers "Already up to date - try again in about
   N min" instead.
 - Events are expanded from 60 days back to a year ahead. A feed that fails keeps its last good
-  events. Its row in Settings → Calendars shows the error in plain words, e.g. "Error: No connection · last good
+  events. Its row in Options → Calendars shows the error in plain words, e.g. "Error: No connection · last good
   10:42 AM".
 - Google refreshes its secret ICS link on its own schedule (often every few hours). A change you
   make in Google Calendar can take that long to reach any app that subscribes by link.
@@ -281,9 +288,8 @@ build and test:
 
 ## Updates
 
-The app updates itself from this repo's **GitHub Releases**: Settings → App → **Software update**
-(or Options → *Check for updates*). It also checks quietly once a day at launch, and shows
-"Update available" on the Settings row. Nothing downloads or installs until you press OK.
+The app updates itself from this repo's **GitHub Releases**: Options → Advanced → **Software update**. It also checks quietly once a day at launch, and shows
+"Update available" on that row. Nothing downloads or installs until you press OK.
 
 - The first time, Android asks to allow installs from TurboCal. A toast gives the steps:
   select TurboCal, press OK to turn it on, then press Back, and press **Install** again.
@@ -314,7 +320,7 @@ Each release:
 6. On GitHub: *Releases* → *Draft a new release* → pick the tag → attach the APK → write
    plain-language notes (the app shows them) → **Publish**. Don't tick *pre-release*: the app
    ignores pre-releases.
-7. On the phone: Settings → App → Software update → it should offer the new version.
+7. On the phone: Options → Advanced → Software update → it should offer the new version.
 
 ## Privacy
 

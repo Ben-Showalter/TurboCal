@@ -66,7 +66,7 @@ class ScanQrActivity : FlipBaseActivity(), SurfaceHolder.Callback {
         setContentView(R.layout.activity_scan)
         setTitleText(getString(R.string.title_scan))
         setStatusText(getString(R.string.scan_hint))
-        setSoftkeys("", "", getString(R.string.cancel))
+        setSoftkeys("", getString(R.string.cancel))
         preview = findViewById(R.id.preview)
         preview.holder.addCallback(this)
         findViewById<View>(R.id.preview_frame).apply {
@@ -148,7 +148,7 @@ class ScanQrActivity : FlipBaseActivity(), SurfaceHolder.Callback {
             cam.setPreviewDisplay(preview.holder)
             cam.startPreview()
             if (!continuous && Camera.Parameters.FOCUS_MODE_AUTO in modes) main.post(refocus)
-            setSoftkeys("", if (hasTorch) getString(R.string.scan_key_light) else "", getString(R.string.cancel))
+            setSoftkeys(if (hasTorch) getString(R.string.scan_key_light) else "", getString(R.string.cancel))
             requestFrame()
         } catch (e: Exception) {
             Log.w(TAG, "camera start failed: ${e.javaClass.simpleName}")

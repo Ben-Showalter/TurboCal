@@ -45,7 +45,7 @@ class ReminderListActivity : FlipBaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
         setTitleText(getString(R.string.title_reminders))
-        setSoftkeys(getString(R.string.reminder_complete), getString(R.string.key_choose), getString(R.string.key_options))
+        setSoftkeys(getString(R.string.key_choose), getString(R.string.key_options))
         list = findViewById(R.id.list)
         adapter = RowAdapter(layoutInflater, ::calendarColor, dateColumn = false)
         RowAdapter.styleList(list)
@@ -134,14 +134,12 @@ class ReminderListActivity : FlipBaseActivity() {
         }
     }
 
-    override fun onPrimaryKey() {
-        selected()?.let { complete(listOf(it)) }
-    }
-
     override fun onOptionsKey() {
         val e = selected()
         val actions = ArrayList<Pair<String, () -> Unit>>()
-        if (pending.isNotEmpty()) actions += getString(R.string.reminders_complete_all) to { complete(pending) }
+        // Round 12: Complete moved here from the left soft key, which now does nothing.
+        if (e != null) actions += getString(R.string.reminder_complete) to { complete(listOf(e)) }
+        if (pending.size > 1) actions += getString(R.string.reminders_complete_all) to { complete(pending) }
         if (e != null) {
             actions += getString(R.string.reminder_open_event) to {
                 startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_ID, e.id))

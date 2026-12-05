@@ -22,8 +22,9 @@ import kotlinx.coroutines.launch
  * Every TurboCal screen extends this (guide §1, from its FlipBaseActivity
  * template). Screens override the hooks, never onKeyDown/dispatchKeyEvent.
  *
- *  - Left soft key / 7  → [onPrimaryKey]       (the screen's main action)
- *  - Right soft key / 9 / MENU → [onOptionsKey]
+ *  - Options: right soft key / 9 / MENU → [onOptionsKey]; the left soft key / 7 does nothing.
+ *    Swapped (Advanced > Soft keys, owner round 12): left soft / 7 / MENU → Options and
+ *    right soft / 9 → Back.
  *  - 1 3 5 0 * #, D-pad LEFT/RIGHT → [onKey]
  *  - OK (CENTER or ENTER) and D-pad UP/DOWN go to the focused view.
  *  - Back keeps the normal back stack.
@@ -50,8 +51,12 @@ abstract class FlipBaseActivity : Activity() {
     /** True on screens that use D-pad LEFT/RIGHT themselves (day stepping). */
     protected open val handlesHorizontalKeys: Boolean = false
 
-    open fun onPrimaryKey() {}
     open fun onOptionsKey() {}
+
+    /** The bar's labels as the screen set them, re-placed when the soft-key side changes. */
+    private var softCenter: CharSequence = ""
+    private var softOptions: CharSequence = ""
+    private var appliedSwap: Boolean? = null
 
     /**
      * True when the focused view takes digit keys itself (the editor's date and
@@ -116,6 +121,8 @@ abstract class FlipBaseActivity : Activity() {
             return
         }
         SystemBars.hideNavigation(this)
+        // The soft keys were swapped in Options while this screen was underneath.
+        if (appliedSwap != null && appliedSwap != graph.prefs.softkeysSwapped) setSoftkeys(softCenter, softOptions)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -128,11 +135,19 @@ abstract class FlipBaseActivity : Activity() {
         super.onPause()
     }
 
-    /** Sets the three soft-key labels; an empty label leaves that key unlabelled. */
-    protected fun setSoftkeys(left: CharSequence, center: CharSequence, right: CharSequence) {
-        findViewById<TextView>(R.id.softkey_left)?.text = left
+    /**
+     * Sets the bar (guide §1: one Options label, on the Options side). [center] names what OK
+     * does; [options] names the Options key ("" when it does nothing here). Swapped, the
+     * Options label sits on the left and the right reads "Back".
+     */
+    protected fun setSoftkeys(center: CharSequence, options: CharSequence) {
+        softCenter = center
+        softOptions = options
+        val swapped = graph.prefs.softkeysSwapped
+        appliedSwap = swapped
+        findViewById<TextView>(R.id.softkey_left)?.text = if (swapped) options else ""
         findViewById<TextView>(R.id.softkey_center)?.text = center
-        findViewById<TextView>(R.id.softkey_right)?.text = right
+        findViewById<TextView>(R.id.softkey_right)?.text = if (swapped) getString(R.string.key_back) else options
     }
 
     protected fun setTitleText(title: CharSequence) {
@@ -171,7 +186,7 @@ abstract class FlipBaseActivity : Activity() {
 
         if (code in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 && wantsDigits()) return super.dispatchKeyEvent(event)
 
-        val key = KeyMap.map(code)
+        val key = KeyMap.map(code, graph.prefs.softkeysSwapped)
         if (key == null) {
             if (down && event.repeatCount == 0 && !KeyMap.isKnownUnmapped(code)) {
                 // Rugged phones remap buttons: show unknown keys (guide §7), even in release builds.
@@ -189,10 +204,14 @@ abstract class FlipBaseActivity : Activity() {
         // One-shot: consume the whole press (DOWN, repeats, UP), act on UP.
         if (down) {
             if (event.repeatCount == 0) pendingDowns += code
-        } else if (event.action == KeyEvent.ACTION_UP && pendingDowns.remove(code) && !event.isCanceled) {
+        } else if (event.action == KeyEvent.ACTION_UP && !event.isCanceled &&
+            // Guide: on the DuraXV the right soft key's DOWN can be lost; a DOWN-less UP is a tap.
+            (pendingDowns.remove(code) || code == KeyEvent.KEYCODE_SOFT_RIGHT)
+        ) {
             when (key) {
-                Key.PRIMARY -> onPrimaryKey()
                 Key.OPTIONS -> onOptionsKey()
+                Key.BACK -> onBackPressed()
+                Key.NONE -> Unit
                 else -> onKey(key)
             }
         }

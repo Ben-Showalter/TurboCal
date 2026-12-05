@@ -37,6 +37,12 @@ sealed class Row {
     data class Empty(override val date: LocalDate, val label: String, override val dayMark: DayMark? = null) : Row() {
         override val stableId get() = -(date.toEpochDay() * 2 + 2)
     }
+
+    /** The Day view's first row (owner, round 12): OK adds an event on [date]. */
+    data class Add(override val date: LocalDate, val label: String) : Row() {
+        override val stableId get() = -(date.toEpochDay() * 2 + 1)
+        override val dayMark: DayMark? get() = null
+    }
 }
 
 data class DayMark(val weekday: String, val number: String, val isToday: Boolean)
@@ -127,11 +133,20 @@ object WeekBuilder {
         AgendaBuilder.build(events, weekStart, weekStart.plusDays(7), today, zone, fmt, includeEmptyDays = true)
 }
 
-/** Day view: that day's events, all-day ones at the top; no date marks (the title names the day). */
+/**
+ * Day view: "+ Add event" first (owner, round 12), then that day's events, all-day ones at the
+ * top; no date marks (the title names the day).
+ */
 object DayBuilder {
+    const val ADD_EVENT = "+ Add event"
+
     fun build(events: List<DisplayEvent>, day: LocalDate, zone: ZoneId, fmt: Formats): List<Row> {
         val list = sortForDay(events.filter { it.time.occursOn(day, zone) }, zone)
-        if (list.isEmpty()) return listOf(Row.Empty(day, "No events"))
-        return list.map { eventRow(it, day, zone, fmt) }
+        val add = Row.Add(day, ADD_EVENT)
+        if (list.isEmpty()) return listOf(add, Row.Empty(day, "No events"))
+        return listOf(add) + list.map { eventRow(it, day, zone, fmt) }
     }
+
+    /** Focus starts on the first event; on an empty day, on "+ Add event". */
+    fun initialIndex(rows: List<Row>): Int = rows.indexOfFirst { it is Row.Event }.takeIf { it >= 0 } ?: 0
 }

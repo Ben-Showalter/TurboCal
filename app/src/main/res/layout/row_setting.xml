@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings row: optional colour bar (calendars), title, one status/value line. -->
+<!-- Options row: optional colour bar (calendars), title, one status/value line, and the
+     calendars' eye (shown / hidden, round 12). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -42,4 +43,14 @@
             android:textColor="?attr/tcTextSecondary"
             android:textSize="@dimen/text_meta" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/eye"
+        android:layout_width="@dimen/eye_size"
+        android:layout_height="@dimen/eye_size"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="10dp"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 </LinearLayout>

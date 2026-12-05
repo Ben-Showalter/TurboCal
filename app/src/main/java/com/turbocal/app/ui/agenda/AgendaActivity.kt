@@ -33,7 +33,7 @@ class AgendaActivity : CalendarActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
         setTitleText(formats.monthTitle(dateFrom(intent, today)))
-        setSoftkeys(getString(R.string.key_view), getString(R.string.key_open), getString(R.string.key_options))
+        setSoftkeys(getString(R.string.key_open), getString(R.string.key_options))
         target = dateFrom(intent, today)
 
         list = findViewById(R.id.list)
@@ -44,6 +44,7 @@ class AgendaActivity : CalendarActivity() {
             when (val row = adapter.getItem(position)) {
                 is Row.Event -> startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_ID, row.eventId))
                 is Row.Empty -> openView(DayActivity::class.java, row.date)
+                is Row.Add -> Unit
             }
         }
         // Round 11: the title is the month of the focused row ("December 2026"); the date column

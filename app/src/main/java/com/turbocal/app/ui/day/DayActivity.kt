@@ -14,7 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** One day: all-day events first, then by time. 1/3 or LEFT/RIGHT change the day. */
+/** One day: "+ Add event", then all-day events, then by time. 1/3 or LEFT/RIGHT change the day. */
 class DayActivity : CalendarActivity() {
     private lateinit var list: ListView
     private lateinit var adapter: RowAdapter
@@ -28,14 +28,18 @@ class DayActivity : CalendarActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
-        setSoftkeys(getString(R.string.key_view), getString(R.string.key_open), getString(R.string.key_options))
+        setSoftkeys(getString(R.string.key_open), getString(R.string.key_options))
         list = findViewById(R.id.list)
         useRoundedSelector(list)
         adapter = RowAdapter(layoutInflater, ::calendarColor, dateColumn = false)
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ ->
-            val row = adapter.getItem(position)
-            if (row is Row.Event) startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_ID, row.eventId))
+            when (val row = adapter.getItem(position)) {
+                is Row.Event -> startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_ID, row.eventId))
+                // "+ Add event" (owner, round 12): the phone calendar's editor on this day.
+                is Row.Add -> newEvent()
+                is Row.Empty -> Unit
+            }
         }
         observeStatus()
         show(dateFrom(intent, today))
@@ -52,10 +56,10 @@ class DayActivity : CalendarActivity() {
                 val rows = DayBuilder.build(events, day, zone, formats)
                 if (first) {
                     first = false
-                    adapter.submit(list, rows) { 0 }
-                    adapter.select(list, 0)
+                    adapter.submit(list, rows) { DayBuilder.initialIndex(rows) }
+                    adapter.select(list, DayBuilder.initialIndex(rows))
                 } else {
-                    adapter.submit(list, rows) { 0 }
+                    adapter.submit(list, rows) { DayBuilder.initialIndex(rows) }
                 }
             }
         }

@@ -24,15 +24,20 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString(KEY_THEME, v.name).apply()
 
     /**
-     * The view the app opens on (Settings > App > Open on; owner, round 10, replacing "the last
+     * The view the app opens on (Options > View > Default view; owner, round 10, replacing "the last
      * view used"). Until it is set, the last view saved by earlier versions, then Month.
      */
+    /** Advanced > Soft keys (owner, round 12): Options on the left, Back on the right. */
+    var softkeysSwapped: Boolean
+        get() = sp.getBoolean(KEY_SWAP_SOFTKEYS, false)
+        set(v) = sp.edit().putBoolean(KEY_SWAP_SOFTKEYS, v).apply()
+
     var startView: CalendarView
         get() = (sp.getString(KEY_START_VIEW, null) ?: sp.getString(KEY_LAST_VIEW, null))
             .let { name -> CalendarView.values().firstOrNull { it.name == name } } ?: CalendarView.MONTH
         set(v) = sp.edit().putString(KEY_START_VIEW, v.name).apply()
 
-    // --- Notifications (Settings > Notifications; owner defaults: on, 5 min before) ---
+    // --- Notifications (Options > Notifications; owner defaults: on, 5 min before) ---
 
     var notifyEnabled: Boolean
         get() = sp.getBoolean(KEY_NOTIFY, true)
@@ -109,6 +114,7 @@ class Prefs(context: Context) {
         /** Read only, so an upgrade keeps opening on the view it used last (see [startView]). */
         private const val KEY_LAST_VIEW = "last_view"
         private const val KEY_START_VIEW = "start_view"
+        private const val KEY_SWAP_SOFTKEYS = "softkeys_swapped"
         private const val KEY_REPEAT = "notify_repeat_min"
         private const val KEY_LAST_REPEAT = "notify_last_repeat_at"
         private const val KEY_INTERVAL = "sync_interval_min"

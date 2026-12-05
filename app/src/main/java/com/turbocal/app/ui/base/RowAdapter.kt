@@ -87,6 +87,13 @@ class RowAdapter(
         // The title's own colour, kept so a recycled view can go back to it.
         if (title.tag == null) title.tag = title.textColors
         when (row) {
+            is Row.Add -> {
+                // "+ Add event" (Day view, round 12): accent text, no colour bar.
+                bar.setBackgroundColor(Color.TRANSPARENT)
+                title.text = row.label
+                theme?.let { title.setTextColor(it.themeColor(R.attr.tcAccentText)) }
+                detail.visibility = View.GONE
+            }
             is Row.Empty -> {
                 bar.setBackgroundColor(Color.TRANSPARENT)
                 title.text = row.label

@@ -119,11 +119,13 @@ app/                       Android: storage, background work, screens
   notify/                  ReminderScheduler (one exact alarm), ReminderReceiver, BootReceiver, ReminderNotifier,
                            CoverScreenNotifier (Kyocera outer display, ported from MatChat)
   feeds/                   FeedFileImporter (finds turbocal_feeds.json)
-  ui/LaunchActivity        launcher trampoline: opens the view chosen in Settings > App > Open on
+  ui/LaunchActivity        launcher trampoline: opens the view chosen in Options > View > Default view
   ui/base/                 FlipBaseActivity (keys, theme), KeyMap, SystemBars, CalendarActivity, RowAdapter
   ui/scan/                 ScanQrActivity (camera preview → QR text)
   ui/reminders/            ReminderListActivity ("Not done yet": what every reminder opens)
-  ui/month|week|day|agenda|detail|eventedit|settings|feededit|update/
+  ui/calendars/            CalendarActionsActivity (calendar menu, Add menu, scan/import/export)
+  ui/settings/             OptionsActivity (the one categorized Options list, round 12)
+  ui/month|week|day|agenda|detail|eventedit|feededit|update/
 tools/qr-generator.html    offline page that turns calendar links into QR codes (§7)
 ```
 
@@ -212,9 +214,9 @@ named compatibility quirks below.
 ## 5. Sync rules
 
 - `SyncWorker` (WorkManager, `CONSTRAINT: NetworkType.CONNECTED`). The default period is 30 min,
-  configurable in Settings: 15 min (WorkManager's floor), 30 min, 1 h, 3 h, 6 h or manual only.
+  configurable in Options > Sync: 15 min (WorkManager's floor), 30 min, 1 h, 3 h, 6 h or manual only.
   Use `enqueueUniquePeriodicWork` with `UPDATE` on change.
-- Manual sync (`0`, or Settings > Sync now) enqueues a unique one-time work.
+- Manual sync (`0`, or a calendar's Sync in Options) enqueues a unique one-time work.
   **Throttle it** as the guide says: within 2 min of a success, show
   "Already up to date - try again in about N min" instead of fetching.
 - **Conditional requests:** send `If-None-Match` (ETag) and `If-Modified-Since`. On **304**,
@@ -295,7 +297,7 @@ type a secret.
   - The `CAMERA` permission is asked when the user picks Scan. If it is refused, a dialog gives
     the Settings steps.
 
-- **Import:** Settings > "Import feeds from file" reads, in this order:
+- **Import:** Options > Calendars > + Add calendar… > "Import feeds from file" reads, in this order:
   1. `/sdcard/Android/data/com.turbocal.app/files/turbocal_feeds.json` (no permission needed);
   2. `/sdcard/Download/turbocal_feeds.json`, which needs `READ_EXTERNAL_STORAGE`. Request it only
      when `SDK_INT <= P`, as the guide says, and use `requestLegacyExternalStorage` for API 29.
@@ -321,8 +323,8 @@ type a secret.
 ## 8. Screens and keys
 
 Screens:
-- Four interchangeable calendar views, cycled with the View key: **Month** (default on first
-  launch) → **Week** → **Day** → **Agenda**.
+- Four interchangeable calendar views: **Month** (default on first launch) → **Week** → **Day**
+  → **Agenda**. `#` cycles them; Options > View > **View** jumps to one (round 12).
   - **One-line title bar** on every screen (owner, round 11): title on the left, a short status
     on the right (`Formats.syncedShort`: "Synced 10:42 AM"; a sync error reads "⚠ No connection").
     Status texts must fit in half the width (`title_status_max`).
@@ -343,15 +345,19 @@ Screens:
   - Week: 7 days, every day with its date, empty days included as a "No events" row; the
     week starts on the locale's first day. Title "This week" / "Next week" / "Last week",
     otherwise the dates.
-  - Day: all-day events at the top; no date column (the title names the day).
+  - Day: a selectable **"+ Add event"** row at the top (`Row.Add`, round 12; OK opens the
+    editor on that day at the next whole hour), then all-day events, then timed ones; no date
+    column (the title names the day). Focus starts on the first event, or on Add when the day
+    is empty (`DayBuilder.initialIndex`). This row is the way to add an event: New event is no
+    longer in a menu (owner).
   - Agenda: days with events, opening on today. The title is the month of the focused row.
 - **Event detail**: read-only for feeds. Options: **Complete** / **Mark not done** on every event
-  (round 10); for phone events also Edit / Delete this one / Delete.
+  (round 10), **Open day**; for phone events also Edit / Delete this one / Delete.
 - **Not done yet** (`ReminderListActivity`, owner round 10): what every reminder notification
   opens. It lists `Reminders.pending` (notified, not completed, until midnight after the
   event's last day), live, with "past 2 hr" per row.
   - OK on a row asks **Complete** (default focus) / **Leave it**.
-  - The left soft key completes the focused row; Options has Complete all / Open event / Open day.
+  - Options has Complete (the focused row) / Complete all / Open event / Open day.
   - With nothing pending it shows a selectable "All done" row. `singleTop`.
 - **Completed events** show "✓ " before the title in secondary text in Day, Week, Agenda and
   the month's day list (`Formats.doneTitle`, `Row.Event.completed`).
@@ -359,19 +365,32 @@ Screens:
   (`KeypadPicker`, logic in core `input/KeypadEntry`, unit-tested): type the numbers (fields
   advance by themselves; on AM/PM, 2 = AM and 7 = PM), ‹ › move between fields, ˄˅ change one,
   OK sets, Clear deletes a digit or cancels. Left/right on the row still nudge it.
-- **Calendars** (Options > Calendars, also Settings > Calendars): every calendar with its
-  status. OK shows/hides it; left soft key **Edit** (edit, sync or export, delete); right soft
-  key **Add** (Scan QR code, import feeds file, type a link, import .ics into the phone calendar).
-- **Settings** is a menu: **Sync** (Sync now, interval), **Notifications** (on/off, lead time,
-  all-day time, repeat if not done, outer display, test), **Calendars** (opens the screen above),
-  **App** (theme, open on, software update, key help).
+- **Options** (`OptionsActivity`, owner round 12): the Options key (and `*`) on any calendar
+  view opens **one full-screen list**, in sections with non-selectable headers:
+  1. **View**: View ▼ (switch now), **Default view** ▼ (what the launcher opens).
+  2. **Calendars**: one row per calendar (colour bar, name, status). An **eye** icon shows it
+     is shown, a **crossed-out eye** that it is hidden (vector drawables `ic_eye`/`ic_eye_off`,
+     never the word "Hidden"). OK shows/hides it; the Options key on that row opens Edit /
+     Sync or Export / Delete (`CalendarActionsActivity.calendarMenu`). Last row
+     **"+ Add calendar…"**: Scan QR code, import feeds file, type a link, import .ics.
+  3. **Notifications**: Reminders, Remind me, All-day reminder time (keypad picker), Repeat if
+     not done, Outer display, Send a test.
+  4. **Sync**: Sync every.
+  5. **App**: Theme.
+  6. **Advanced**: Run in background (keeps reminders on time), **Soft keys** (swap), Software
+     update, Key help.
+
+  **Every setting is a drop-down** (owner): the row reads its value with "▼", and OK opens
+  `AlertDialog.setSingleChoiceItems` with the current value checked; nothing changes on a
+  plain press. On/off settings are On/Off drop-downs. There is no Go to today, New event or
+  Sync now in the list (owner): those are `5`, the Day "+ Add event" row, and `0`.
 
 ### Notifications (owner, round 7)
 - **On by default, 5 minutes before** (choices: at start, 5/10/15/30 min before). All-day events
   notify on their first day at a chosen time (default 8:00 AM), with no lead. Only shown
   calendars notify; one master switch.
 - **Repeat until done** (owner, round 10): an event that has notified and isn't completed is
-  repeated every `repeatMinutes` (Settings "Repeat if not done": Off/5/10/15/30/60, **default
+  repeated every `repeatMinutes` (Options "Repeat if not done": Off/5/10/15/30/60, **default
   15**), until it is completed or midnight after its last day (`Reminders.nextRepeat`: after the
   last repeat, or after the earliest open event's first reminder).
   - It is **one** notification (`ReminderNotifier.REPEAT_ID`), replaced each time, listing every
@@ -399,7 +418,7 @@ Screens:
   the guide. No screen wake.
 - **Run in background** (owner, round 8): `BackgroundAccess` asks for the battery-optimization
   exemption (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) once at startup (one prompt per start,
-  after the API 33 notification ask) and from Settings > Notifications > Run in background;
+  after the API 33 notification ask) and from Options > Advanced > Run in background;
   if the per-app dialog is refused or missing it opens the general list with a toast of D-pad
   steps (guide: OEM deep links unreliable, some carrier builds refuse). Tapping opens the Day view; the notification and its outer-display card share
   one id (the reminder minute), so cancel always matches post.
@@ -419,9 +438,9 @@ Navigation rules (owner decisions, §11):
   Views open each other with `CalendarActivity.openView` (`FLAG_ACTIVITY_REORDER_TO_FRONT`, the
   date arrives in `onNewIntent`), so there is at most one of each and Back walks back through
   them; Back on the first view leaves the app.
-- `LaunchActivity` opens `Prefs.startView` (Settings > App > **Open on**: Month/Week/Day/Agenda,
-  default Month; owner round 10, replacing "the last view used") on today. Detail, Settings
-  pages and editors go back normally.
+- `LaunchActivity` opens `Prefs.startView` (Options > View > **Default view**: Month/Week/Day/
+  Agenda, default Month; owner rounds 10 and 12) on today. Detail, Options and editors go back
+  normally.
 
 One framework `Activity` per screen, each extending `FlipBaseActivity` (Agenda/Day/Month extend
 `CalendarActivity`). **Logic and every displayed string come from `:core` `display/`**
@@ -434,8 +453,9 @@ selectable "No events" row.
 
 | Key | Everywhere | Notes |
 |---|---|---|
-| **Left soft key** / `7` | **View**: Month → Week → Day → Agenda → Month | the screen's primary action (guide §1) |
-| **Right soft key** / `9` / `MENU` | **Options** menu: New event, Calendars, Sync now, Go to today, Settings | `AlertDialog.setItems`; Software update and Key help live in Settings > App. On the Calendars screen the right soft key is **Add** (owner) |
+| **Right soft key** / `9` / `MENU` | **Options**: calendar views open the Options list; other screens their own menu | swapped mode: the right soft key / `9` is **Back** and Options moves left (`MENU` stays Options) |
+| **Left soft key** / `7` | nothing | swapped mode (Options > Advanced > Soft keys): **Options** |
+| `#` | next view: Month → Week → Day → Agenda → Month | calendar views |
 | OK (`DPAD_CENTER` or `ENTER`) | open the focused item | Month: open selected day |
 | Back / Clear | back to the previous screen (including the previous calendar view) | text fields: Clear deletes a character |
 | End | home screen | handled by the system |
@@ -444,14 +464,17 @@ selectable "No events" row.
 | `1` / `3` | previous / next day (Day, Agenda), week (Week) or month (Month) | on the editor's date/time rows digits open the picker instead (`wantsDigits()`) |
 | `5` | jump to today | |
 | `0` | sync now (throttled) | |
-| `*` (also `NUMPAD_MULTIPLY`) | Settings | |
+| `*` (also `NUMPAD_MULTIPLY`) | the Options list | |
 
 - All keys are handled in `KeyMap` / `FlipBaseActivity`, never in a screen. Fire one-shot actions
   on **UP**, only for a DOWN this window saw, with `repeatCount == 0`. Consume the whole MENU
   press. Unknown keys show `KEY <code>` (keep it in release builds) and log under the tag
   `TurboCalKeys`.
 - `7`/`9` are aliases on **every** screen except while a text field has focus, where digits type.
-- Soft-key label bar at the bottom: `View` · `Open` · `Options`. The labels are not focusable.
+  They follow the swap (`KeyMap.map(keyCode, swapped)`). The BACK key itself is never remapped.
+- Soft-key label bar at the bottom: (empty) · `Open` · `Options`; swapped: `Options` · `Open` ·
+  `Back` (`FlipBaseActivity.setSoftkeys(center, options)`, re-applied on resume after a swap).
+  The labels are not focusable.
   Hide the system navigation bar (guide §4) except while a text field has focus.
 - **Focus:** one shared, strong highlight (`focus_highlight`: tinted fill, 2 dp teal outline,
   6 dp teal bar) for list rows (`list_row_selector`) and for buttons and fields
@@ -462,7 +485,7 @@ selectable "No events" row.
   not the date column: `RowAdapter.styleList` makes the ListView's own selector clear and
   removes its divider, and `row_event.xml`'s `event_part` has the `list_row_selector_rounded`
   background, lit by `state_selected` (ListView marks the selected row selected);
-  Settings, dialogs and editors keep the square shared highlight (owner, round 4). `RowAdapter.submit` keeps the selection on the same row (stable ids) when sync changes
+  Options, dialogs and editors keep the square shared highlight (owner, round 4). `RowAdapter.submit` keeps the selection on the same row (stable ids) when sync changes
   the data.
 
 ## 9. In-app updates (from day one) with manual APK releases
@@ -477,7 +500,7 @@ published by hand**: there is **no CI release workflow**. Don't add one unless a
   (Idle, Checking, UpToDate, Available, Downloading(%), Downloaded, Failed(reason)).
 - **Check:** `GET https://api.github.com/repos/Ben-Showalter/TurboCal/releases/latest` with
   `HttpURLConnection` + `org.json`. It auto-checks on launch **at most once per 24 h**, in the
-  background; Settings > Software update forces a check. A 404 means "No releases yet", not an
+  background; Options > Advanced > Software update forces a check. A 404 means "No releases yet", not an
   error. The repo (or at least its releases) must be public for this unauthenticated call to work.
 - **Compare** the tag (`v1.2.3`, with the `v` stripped) against `versionName` using
   `VersionCompare` (numeric per part; a pre-release suffix sorts lower). Never compare strings.
@@ -491,7 +514,7 @@ published by hand**: there is **no CI release workflow**. Don't add one unless a
   `ACTION_MANAGE_UNKNOWN_APP_SOURCES` with the package URI. If that fails, open it without one
   (OEM per-app deep links are unreliable; see guide §5). Also show a toast with the exact D-pad
   steps. When the user comes back, re-check and continue.
-- Show a small "Update available: v1.2.0" line on the Settings row. No nags or pop-ups.
+- Show a small "Update available: v1.2.0" line on the Software update row. No nags or pop-ups.
 - The updater talks only to `api.github.com` / GitHub's asset host. It never sends feed data.
 - An update must be signed with the **same key** as the installed app. A debug build can't
   update to a release build. The user switches from debug to release once (uninstall, install
@@ -522,11 +545,11 @@ published by hand**: there is **no CI release workflow**. Don't add one unless a
 6. On GitHub, create a Release from that tag, attach the APKs (never commit APKs to the repo),
    write the notes in plain language (they are shown in the app), and publish it. Don't mark it
    as a pre-release: `releases/latest` ignores pre-releases.
-7. On the phone: Settings > Software update > Check. It must offer the new version.
+7. On the phone: Options > Advanced > Software update > Check. It must offer the new version.
 
 ## 10. Look and feel
 
-- **Two themes**, picked in Settings > App > Theme (**Light default**, owner round 6; no
+- **Two themes**, picked in Options > App > Theme (**Light default**, owner round 6; no
   "follow system": Android 9 has none). Owner's other apps use purple and orange; never reuse those as accents.
   - Dark: background `#000000`, surface `#121212`, text `#FFFFFF` / `#B3B3B3`, teal `#4DB6AC`.
   - Light: background `#FFFFFF`, surface `#F2F2F2`, text `#000000` / `#424242`, teal `#00796B`
@@ -548,25 +571,27 @@ published by hand**: there is **no CI release workflow**. Don't add one unless a
 
 ## 11. Conventions decided here
 
-- **Soft keys follow the guide, not the original chat brief** (owner confirmed). The brief said "left = Back/menu,
-  right = view switcher". The guide says left = primary action and right = Options, with Back on
-  the Back/Clear key. TurboCal therefore uses **Left = View switcher, Right = Options**, with
-  `7`/`9` as aliases. Change this only on the owner's explicit instruction, and update §8 and the
-  README together.
+- **One Options key on the right, nothing on the left** (owner, round 12, replacing "Left =
+  View switcher"): the right soft key / `9` / `MENU` opens Options, the left soft key does
+  nothing, and `#` (plus Options > View) changes the view. **Soft-key swap** (owner, round 12):
+  Options > Advanced > Soft keys puts Options on the left and **Back** on the right. The guide
+  asks for no such setting; the owner's explicit request wins here (§0 rule 1). Change keys only
+  on the owner's instruction, and update §8 and the README together.
+- **Calendars and settings are one categorized Options list with drop-downs** (owner, round
+  12), replacing the separate Calendars and Settings screens and round 6's Calendars-screen
+  soft keys (Edit/Add).
 - **Back goes back, End goes home** (owner, round 6, replacing round 2's "Back exits from every
-  calendar view"). The launcher opens the view set in Settings > App > Open on (round 10).
+  calendar view"). The launcher opens the view set in Options > View > Default view (rounds 10 and 12).
 - **Reminders can be completed and repeat until done** (owner, round 10): every event that
   notifies, feeds included (completion is local only), repeats every 15 min by default until
   completed or the end of its day. Opening any reminder opens the "Not done yet" list.
 - **A cleaner small-screen look** (owner, round 11, chosen from rendered mockups): lists use
   a date column, Month uses dots and a filled teal day, and the title bar is one line. Keys,
   themes and type sizes are unchanged.
-- **Calendars screen soft keys** (owner, round 6): left = Edit, right = **Add**, instead of the
-  guide's right = Options.
 - **One writable calendar, "On this phone"** (owner, round 2). Subscribed feeds stay read-only:
   no editing, RSVP, CalDAV or account sign-in. Timed phone events are floating (they follow the
   phone's clock). Editing a repeating event edits the whole series; "Delete this one" adds an
-  EXDATE. Because `allowBackup=false`, Settings > Calendars has Export/Import of
+  EXDATE. Because `allowBackup=false`, the Options list's calendar menu has Export/Import of
   `turbocal_local.ics`, and the README tells the user to export before reinstalling.
 - **Reminders and outer-display cards were added on the owner's request (round 7)**; the owner
   chose to show the time on the card, since it covers the outer clock (guide checklist).

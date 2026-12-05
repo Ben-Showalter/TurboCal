@@ -40,7 +40,7 @@ class WeekActivity : CalendarActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
-        setSoftkeys(getString(R.string.key_view), getString(R.string.key_open), getString(R.string.key_options))
+        setSoftkeys(getString(R.string.key_open), getString(R.string.key_options))
         list = findViewById(R.id.list)
         useRoundedSelector(list)
         adapter = RowAdapter(layoutInflater, ::calendarColor)
@@ -49,6 +49,7 @@ class WeekActivity : CalendarActivity() {
             when (val row = adapter.getItem(position)) {
                 is Row.Event -> startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_ID, row.eventId))
                 is Row.Empty -> openView(DayActivity::class.java, row.date)
+                is Row.Add -> Unit
             }
         }
         observeStatus()

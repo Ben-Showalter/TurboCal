@@ -39,6 +39,16 @@ class ListLookTest {
         assertTrue(android.R.attr.state_selected in child.findViewById<android.view.View>(R.id.event_part).drawableState)
     }
 
+    @Test fun `day starts on its first event with + Add event one row up`() {
+        val activity = Robolectric.buildActivity(com.turbocal.app.ui.day.DayActivity::class.java).setup().visible().get()
+        idle()
+        val list = activity.findViewById<ListView>(R.id.list)
+        assertTrue(list.adapter.getItem(0) is Row.Add)
+        // An empty database: the day is empty, so focus starts on Add.
+        assertEquals(0, list.selectedItemPosition)
+        assertEquals(R.id.list, activity.currentFocus?.id)
+    }
+
     @Test fun `week has seven selectable days and the D-pad walks them without losing focus`() {
         val activity = Robolectric.buildActivity(WeekActivity::class.java).setup().visible().get()
         idle()

@@ -1,7 +1,6 @@
 package com.turbocal.app.ui.base
 
 import android.Manifest
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,11 +14,10 @@ import com.turbocal.app.notify.BackgroundAccess
 import com.turbocal.app.sync.SyncScheduler
 import com.turbocal.app.sync.SyncState
 import com.turbocal.app.ui.agenda.AgendaActivity
-import com.turbocal.app.ui.calendars.CalendarsActivity
 import com.turbocal.app.ui.day.DayActivity
 import com.turbocal.app.ui.eventedit.EventEditActivity
 import com.turbocal.app.ui.month.MonthActivity
-import com.turbocal.app.ui.settings.SettingsActivity
+import com.turbocal.app.ui.settings.OptionsActivity
 import com.turbocal.app.ui.week.WeekActivity
 import com.turbocal.core.display.Formats
 import kotlinx.coroutines.flow.combine
@@ -84,7 +82,7 @@ abstract class CalendarActivity : FlipBaseActivity() {
         return true
     }
 
-    /** "Run in background" (owner, round 8): ask once at startup; Settings > Notifications can ask again. */
+    /** "Run in background" (owner, round 8): ask once at startup; Options > Advanced > Run in background can ask again. */
     private fun askBatteryExemptionOnce(): Boolean {
         if (!graph.prefs.notifyEnabled || graph.prefs.askedBatteryExemption || BackgroundAccess.isExempt(this)) return false
         graph.prefs.askedBatteryExemption = true
@@ -116,8 +114,6 @@ abstract class CalendarActivity : FlipBaseActivity() {
         }
     }
 
-    override fun onPrimaryKey() = switchTo(view.next())
-
     private fun switchTo(target: CalendarView) {
         if (target != view) openView(classFor(target), currentDate)
     }
@@ -132,20 +128,13 @@ abstract class CalendarActivity : FlipBaseActivity() {
         overridePendingTransition(0, 0)
     }
 
-    override fun onOptionsKey() {
-        // Kept short (owner): views switch with the View key; updates and key help live in
-        // Settings > App; show/hide is per calendar on the Calendars screen (round 8 order).
-        val actions = listOf<Pair<String, () -> Unit>>(
-            getString(R.string.menu_new_event) to { newEvent() },
-            getString(R.string.menu_calendars) to { startActivity(Intent(this, CalendarsActivity::class.java)) },
-            getString(R.string.menu_sync) to { syncNow() },
-            getString(R.string.menu_today) to { goToday() },
-            getString(R.string.menu_settings) to { openSettings() },
-        )
-        AlertDialog.Builder(this).setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }.show()
-    }
+    /**
+     * Options (owner, round 12): one categorized list (OptionsActivity) with the view, the
+     * calendars to show or hide, and every setting. It switches views through [EXTRA_DATE].
+     */
+    override fun onOptionsKey() = openOptions()
 
-    /** Options > New event: the phone calendar's editor, starting on [currentDate]. */
+    /** Day view's "+ Add event": the phone calendar's editor, starting on [currentDate]. */
     protected fun newEvent() {
         startActivity(Intent(this, EventEditActivity::class.java).putExtra(EventEditActivity.EXTRA_DATE, currentDate.toEpochDay()))
     }
@@ -156,13 +145,18 @@ abstract class CalendarActivity : FlipBaseActivity() {
             Key.RIGHT, Key.NEXT -> step(1)
             Key.TODAY -> goToday()
             Key.SYNC -> syncNow()
-            Key.SETTINGS -> openSettings()
+            Key.SETTINGS -> openOptions()
+            Key.VIEW -> switchTo(view.next()) // #: Month → Week → Day → Agenda (round 12)
             else -> return false
         }
         return true
     }
 
-    private fun openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
+    private fun openOptions() = startActivity(
+        Intent(this, OptionsActivity::class.java)
+            .putExtra(OptionsActivity.EXTRA_VIEW, view.name)
+            .putExtra(EXTRA_DATE, currentDate.toEpochDay()),
+    )
 
     protected fun syncNow() = Companion.syncNow(this)
 

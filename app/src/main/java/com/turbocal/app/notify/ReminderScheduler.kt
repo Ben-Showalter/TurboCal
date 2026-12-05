@@ -103,7 +103,7 @@ class ReminderScheduler(
         reschedule()
     }
 
-    /** Settings > Notifications > Send a test notification. */
+    /** Options > Notifications > Send a test notification. */
     fun sendTest() {
         background.launch {
             val s = prefs.reminderSettings().copy(enabled = true)

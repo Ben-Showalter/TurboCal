@@ -8,8 +8,8 @@ import com.turbocal.app.ui.base.CalendarActivity
 import java.time.LocalDate
 
 /**
- * The launcher entry. Shows nothing: it opens the view chosen in Settings >
- * App > Open on (Month by default; owner, round 10), on today, and finishes.
+ * The launcher entry. Shows nothing: it opens the view chosen in Options > View >
+ * Default view (Month by default; owner, round 10), on today, and finishes.
  */
 class LaunchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

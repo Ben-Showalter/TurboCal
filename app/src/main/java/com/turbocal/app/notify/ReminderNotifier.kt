@@ -82,7 +82,7 @@ class ReminderNotifier(private val context: Context, private val prefs: Prefs) {
         for (id in active) if (id in known && id !in open && id != REPEAT_ID && id != TEST_ID) cancel(id)
     }
 
-    /** Settings > Notifications > Send a test notification: real upcoming events, or a sample. */
+    /** Options > Notifications > Send a test notification: real upcoming events, or a sample. */
     fun postTest(group: ReminderGroup?, text: ReminderText?) {
         val sample = text ?: ReminderText(
             context.getString(R.string.notify_test_title),

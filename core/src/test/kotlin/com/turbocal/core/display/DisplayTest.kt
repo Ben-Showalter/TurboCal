@@ -36,6 +36,7 @@ class DisplayTest {
             mark(it) + when (it) {
                 is Row.Event -> "${it.title} / ${it.detail}"
                 is Row.Empty -> "- ${it.label}"
+                is Row.Add -> "+"
             }
         }
         assertEquals(
@@ -60,8 +61,9 @@ class DisplayTest {
 
     @Test fun `detail line joins time and place`() {
         val withPlace = DayBuilder.build(listOf(events[0].copy(location = "Main St Dental")), LocalDate.of(2026, 10, 28), zone, fmt)
-        assertEquals("9:30 AM · Main St Dental", (withPlace.single() as Row.Event).detail)
-        assertEquals(null, withPlace.single().dayMark) // the Day view's title names the day
+        val dentist = withPlace.filterIsInstance<Row.Event>().single()
+        assertEquals("9:30 AM · Main St Dental", dentist.detail)
+        assertEquals(null, dentist.dayMark) // the Day view's title names the day
     }
 
     @Test fun `completed events get a check mark and stay in place`() {
@@ -73,10 +75,16 @@ class DisplayTest {
         assertEquals(false, rows.filterIsInstance<Row.Event>().single { it.eventId == 2L }.completed)
     }
 
-    @Test fun `day view lists all-day first, empty day gets a row`() {
+    @Test fun `day view starts with Add, lists all-day first, empty day gets a row`() {
         val rows = DayBuilder.build(events, LocalDate.of(2026, 10, 28), zone, fmt)
-        assertEquals(listOf("Holiday", "Dentist", "Late show"), rows.map { (it as Row.Event).title })
-        assertTrue(DayBuilder.build(events, LocalDate.of(2026, 11, 3), zone, fmt).single() is Row.Empty)
+        assertEquals(Row.Add(LocalDate.of(2026, 10, 28), "+ Add event"), rows.first())
+        assertEquals(listOf("Holiday", "Dentist", "Late show"), rows.drop(1).map { (it as Row.Event).title })
+        assertEquals(1, DayBuilder.initialIndex(rows)) // focus on the first event, one Up reaches Add
+        val empty = DayBuilder.build(events, LocalDate.of(2026, 11, 3), zone, fmt)
+        assertTrue(empty[0] is Row.Add)
+        assertTrue(empty[1] is Row.Empty)
+        assertEquals(0, DayBuilder.initialIndex(empty)) // an empty day starts on Add
+        assertEquals(rows.size, rows.map { it.stableId }.toSet().size)
     }
 
     @Test fun `month grid is six weeks from the first weekday and lists every event per cell`() {

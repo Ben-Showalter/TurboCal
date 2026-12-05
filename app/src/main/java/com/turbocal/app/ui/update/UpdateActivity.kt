@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Settings > Software update (AGENTS.md §9). One button that is always the
+ * Options > Advanced > Software update (AGENTS.md §9). One button that is always the
  * next step: Check → Download → Install. Nothing happens without OK.
  */
 class UpdateActivity : FlipBaseActivity() {
@@ -38,8 +38,6 @@ class UpdateActivity : FlipBaseActivity() {
         // Back from "allow unknown apps": the user presses Install again; nothing auto-starts.
         render(graph.updates.state.value)
     }
-
-    override fun onPrimaryKey() = onAction()
 
     private fun render(s: UpdateStatus) {
         val check = { scope.launch { graph.updates.checkForUpdate(force = true) }; Unit }
@@ -82,7 +80,7 @@ class UpdateActivity : FlipBaseActivity() {
     private fun setAction(label: String, onClick: () -> Unit) {
         action.text = label
         onAction = onClick
-        setSoftkeys(label, getString(R.string.key_select), "")
+        setSoftkeys(getString(R.string.key_select), "")
     }
 
     private fun mb(bytes: Long): String = if (bytes <= 0) "?" else String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)

@@ -30,7 +30,7 @@ class DetailActivity : FlipBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detail)
-        setSoftkeys(getString(R.string.key_day), "", "")
+        setSoftkeys("", "")
         val scroll = findViewById<ScrollView>(R.id.scroll)
         scroll.requestFocus()
         val id = intent.getLongExtra(EXTRA_ID, -1)
@@ -38,8 +38,8 @@ class DetailActivity : FlipBaseActivity() {
             val e = graph.repository.event(id)
             event = e
             ref = graph.repository.eventRef(id)
-            // Phone-calendar events can be changed: left = Edit. Options (Complete, round 10) on every event.
-            setSoftkeys(getString(if (isLocal) R.string.key_edit else R.string.key_day), "", getString(R.string.key_options))
+            // Options on every event: Complete (round 10), Open day, and Edit/Delete for phone events.
+            setSoftkeys("", getString(R.string.key_options))
             render(e)
         }
     }
@@ -67,11 +67,8 @@ class DetailActivity : FlipBaseActivity() {
         }
     }
 
-    override fun onPrimaryKey() {
-        if (isLocal) {
-            edit()
-            return
-        }
+    /** Options > Open day (was the left soft key until round 12). */
+    private fun openDay() {
         val e = event ?: return
         // Stacked, so Back returns to this event (owner, round 6).
         startActivity(
@@ -86,6 +83,7 @@ class DetailActivity : FlipBaseActivity() {
         val actions = ArrayList<Pair<String, () -> Unit>>()
         // Completing is saved on the phone only, so feed events can be completed too (round 10).
         actions += getString(if (e.completed) R.string.reminder_uncomplete else R.string.reminder_complete) to { toggleCompleted(e) }
+        actions += getString(R.string.reminder_open_day) to { openDay() }
         if (isLocal) {
             val repeating = r.recurrenceKey.isNotEmpty()
             actions += getString(R.string.event_menu_edit) to { edit() }

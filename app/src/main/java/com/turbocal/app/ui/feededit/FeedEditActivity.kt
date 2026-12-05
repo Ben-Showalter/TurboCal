@@ -36,7 +36,7 @@ class FeedEditActivity : FlipBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_feed_edit)
-        setSoftkeys(getString(R.string.key_save), "", "")
+        setSoftkeys("", getString(R.string.key_save))
         name = findViewById(R.id.name)
         url = findViewById(R.id.url)
         error = findViewById(R.id.error)
@@ -103,7 +103,8 @@ class FeedEditActivity : FlipBaseActivity() {
         enabledRow.setText(if (enabled) R.string.feed_enabled_on else R.string.feed_enabled_off)
     }
 
-    override fun onPrimaryKey() = save()
+    // The Options key saves here (round 12: the left soft key does nothing).
+    override fun onOptionsKey() = save()
 
     private fun save() {
         val normalized = if (isLocal) "" else FeedUrl.normalize(url.text.toString())

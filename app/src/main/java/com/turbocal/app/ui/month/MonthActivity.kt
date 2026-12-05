@@ -48,7 +48,7 @@ class MonthActivity : CalendarActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_month)
-        setSoftkeys(getString(R.string.key_view), getString(R.string.key_open), getString(R.string.key_options))
+        setSoftkeys(getString(R.string.key_open), getString(R.string.key_options))
         grid = findViewById(R.id.grid)
         dayInfo = findViewById(R.id.day_info)
         grid.listener = object : MonthGridView.Listener {

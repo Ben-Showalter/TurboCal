@@ -55,7 +55,7 @@ class EventEditActivity : FlipBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_event_edit)
-        setSoftkeys(getString(R.string.key_save), "", "")
+        setSoftkeys("", getString(R.string.key_save))
         title = findViewById(R.id.title_field)
         location = findViewById(R.id.location_field)
         notes = findViewById(R.id.notes_field)
@@ -223,7 +223,8 @@ class EventEditActivity : FlipBaseActivity() {
         repeatRow.text = getString(R.string.event_repeat, repeatLabel())
     }
 
-    override fun onPrimaryKey() = save()
+    // The Options key saves here (round 12: the left soft key does nothing).
+    override fun onOptionsKey() = save()
 
     private fun save() {
         val ok = if (allDay) !end.toLocalDate().isBefore(start.toLocalDate()) else !end.isBefore(start)

@@ -3,25 +3,15 @@
     <string name="app_name">TurboCal</string>
 
     <!-- Soft-key labels: left = the screen's primary action, right = Options (guide §1). -->
-    <string name="key_view">View</string>
+    <string name="key_back">Back</string>
     <string name="key_open">Open</string>
     <string name="key_options">Options</string>
     <string name="key_select">Select</string>
-    <string name="key_sync">Sync</string>
-    <string name="key_day">Day</string>
     <string name="key_save">Save</string>
-    <string name="key_keys">Keys</string>
     <string name="key_edit">Edit</string>
-    <string name="key_add">Add</string>
     <string name="key_show_hide">Show/Hide</string>
 
-    <string name="title_settings">Settings</string>
-    <string name="title_calendars">Calendars</string>
-    <string name="calendars_hint">OK: show/hide</string>
-    <string name="calendars_empty">No calendars yet - press Add</string>
     <string name="calendars_add_link">Type a calendar link</string>
-    <string name="calendar_hidden">Hidden</string>
-    <string name="calendar_shown">Shown · %1$s</string>
     <string name="toast_hidden">Hidden</string>
     <string name="toast_shown">Shown</string>
     <string name="title_update">Software update</string>
@@ -29,11 +19,6 @@
     <string name="title_edit_feed">Edit calendar</string>
 
     <!-- Options menu on the calendar views. The key shortcut follows in brackets. -->
-    <string name="menu_new_event">New event</string>
-    <string name="menu_sync">Sync now (0)</string>
-    <string name="menu_today">Go to today (5)</string>
-    <string name="menu_settings">Settings (*)</string>
-    <string name="menu_calendars">Calendars</string>
     <string name="menu_keys">Key help</string>
 
     <string name="status_syncing">Syncing…</string>
@@ -42,8 +27,8 @@
     <string name="status_error">⚠ %1$s</string>
     <string name="toast_sync_started">Syncing…</string>
     <string name="toast_offline">No connection - will sync when online</string>
-    <string name="toast_no_links">No calendar links to sync - add one in Settings (*)</string>
-    <string name="toast_no_feeds">No calendars yet - press * for Settings</string>
+    <string name="toast_no_links">No calendar links to sync - add one in Options</string>
+    <string name="toast_no_feeds">No calendars yet - press Options to add one</string>
 
     <string name="feed_name">Name</string>
     <string name="feed_url">Calendar link (https:// or webcal://)</string>
@@ -55,7 +40,6 @@
     <string name="feed_bad_url">That doesn\'t look like a calendar link. It should start with https:// or webcal://</string>
     <string name="feed_name_default">Calendar</string>
 
-    <string name="settings_sync_now">Sync now</string>
     <string name="settings_interval">Sync every</string>
     <string name="settings_import">Import feeds from file</string>
     <string name="settings_import_sub">Download/turbocal_feeds.json</string>
@@ -78,7 +62,6 @@
     <string name="background_not_allowed">Battery saver may delay reminders - OK to allow</string>
     <string name="background_steps">Find TurboCal, press OK, choose Don\'t optimize, then press Back.</string>
     <string name="notify_test_sent">Test notification sent</string>
-    <string name="notify_summary_on">On · %1$s · all-day %2$s</string>
     <string name="notify_channel">Event starts</string>
     <string name="notify_channel_desc">A reminder when an event begins; events starting together share one notification.</string>
     <string name="notify_test_title">TurboCal test</string>
@@ -90,16 +73,7 @@
     <string name="settings_local_import">Import .ics into phone calendar</string>
     <string name="settings_local_export">Export phone calendar</string>
     <string name="settings_local_file">turbocal_local.ics</string>
-    <string name="settings_theme">Theme (OK to change)</string>
-    <string name="settings_app_summary">%1$s theme · v%2$s</string>
-    <plurals name="settings_calendar_count">
-        <item quantity="one">%d calendar</item>
-        <item quantity="other">%d calendars</item>
-    </plurals>
-    <plurals name="settings_error_count">
-        <item quantity="one">%d error</item>
-        <item quantity="other">%d errors</item>
-    </plurals>
+    <string name="settings_theme">Theme</string>
     <plurals name="settings_local_count">
         <item quantity="one">%d event on this phone</item>
         <item quantity="other">%d events on this phone</item>
@@ -189,7 +163,7 @@
     <string name="update_badge">Update available: %1$s</string>
     <string name="update_allow_sources">Allow installs: select TurboCal, press OK to turn on, then press Back.</string>
 
-    <string name="keys_help">View (left key or 7): Month, Week, Day, Agenda\nOptions (right key or 9)\nOK: open\n1 / 3: previous / next day, week or month\n5: today\n0: sync now\n*: Settings\nBack: previous screen\nEnd: home screen</string>
+    <string name="keys_help">Options (right key, 9 or Menu): view, calendars, settings\nOK: open\n#: next view (Month, Week, Day, Agenda)\n1 / 3: previous / next day, week or month\n5: today\n0: sync now\n*: Options\nBack: previous screen\nEnd: home screen\nSwapped soft keys (Advanced): Options on the left, Back on the right</string>
     <string name="unhandled_key">KEY %1$d</string>
 
     <!-- Scan QR code (AGENTS.md §7) -->
@@ -209,7 +183,6 @@
     <string name="scan_already_added">That calendar is already added.</string>
 
     <!-- Round 10: open on, complete, repeat if not done -->
-    <string name="settings_start_view">Open on</string>
     <string name="notify_repeat">Repeat if not done</string>
     <string name="notify_repeat_every">Every %1$d min, until done or midnight</string>
     <string name="title_reminders">Not done yet</string>
@@ -229,4 +202,18 @@
         <item quantity="one">%1$d not done · OK to choose</item>
         <item quantity="other">%1$d not done · OK to choose</item>
     </plurals>
+    <!-- Options list (owner, round 12) -->
+    <string name="title_options">Options</string>
+    <string name="options_header_view">View</string>
+    <string name="options_header_advanced">Advanced</string>
+    <string name="options_view">View</string>
+    <string name="options_default_view">Default view</string>
+    <string name="options_value">%1$s  ▼</string>
+    <string name="options_softkeys">Soft keys</string>
+    <string name="options_softkeys_normal">Options on the right</string>
+    <string name="options_softkeys_swapped">Options on the left, Back on the right</string>
+    <string name="calendars_add">Add calendar</string>
+    <string name="calendars_add_row">+ Add calendar…</string>
+    <string name="background_why">keeps reminders on time</string>
+    <string name="day_add_event">+ Add event</string>
 </resources>

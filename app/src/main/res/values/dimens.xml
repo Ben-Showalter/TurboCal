@@ -27,4 +27,6 @@
          since round 11): always room for 3, never more than 5; the grid takes the rest.
          3 × day_info_line + the 2dp rule and 4dp padding. -->
     <dimen name="day_info_min_height">66dp</dimen>
+    <!-- Options list: a calendar's eye (round 12). -->
+    <dimen name="eye_size">24dp</dimen>
 </resources>

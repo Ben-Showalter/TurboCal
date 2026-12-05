@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** The owner's notification settings (Settings > Notifications). */
+/** The owner's notification settings (Options > Notifications). */
 data class ReminderSettings(
     val enabled: Boolean = true,
     /** Minutes before a timed event starts; 0 = at the start. All-day events ignore it. */
